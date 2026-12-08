@@ -14,6 +14,13 @@ they are how you prove a caption is true, and what a later chat feature will be 
 The engine, the stylesheet and the checks are in this folder and are fixed. Your work is the research,
 the story, the content files and looking at the result until it is right.
 
+## Which procedure
+
+- The request says `survey`, or asks to map the project or list its topics: procedure 1.
+- The request names a topic (an id from the catalogue, or a sentence): procedure 2.
+- The request names nothing: run the survey if `OUT/topics.json` does not exist; otherwise list the
+  catalogue, say which topics are built, and ask which one to build.
+
 ## Paths
 
 - `SKILL` = the folder that contains this file.
