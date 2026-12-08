@@ -22,9 +22,10 @@
   const SIGN = { new: '+', mod: '~', del: '−' };   // change marks (impact walkthroughs): added, changed, removed
 
   /* ── scale the 1600×900 stage to the window ── */
+  let reserved = 0;   // px kept free on the right (the chat panel, when the page is served with one)
   function fit() {
-    const s = Math.min(innerWidth / 1600, innerHeight / 900);
-    stage.style.transform = `translate(${(innerWidth - 1600 * s) / 2}px,${(innerHeight - 900 * s) / 2}px) scale(${s})`;
+    const room = innerWidth - reserved, s = Math.min(room / 1600, innerHeight / 900);
+    stage.style.transform = `translate(${(room - 1600 * s) / 2}px,${(innerHeight - 900 * s) / 2}px) scale(${s})`;
   }
   addEventListener('resize', fit); fit();
 
@@ -149,7 +150,7 @@
     let g = edgeEls.get(key);
     if (!g) {
       g = document.createElementNS(NS, 'g');
-      g.innerHTML = '<path class="ln" pathLength="1" marker-end="url(#ah)"/><text text-anchor="middle"></text>';
+      g.innerHTML = '<path class="ln" pathLength="1" marker-end="url(#ah)"/><text text-anchor="middle"></text><path class="hit"/>';
       elayer.append(g); edgeEls.set(key, g);
     }
     return g;
@@ -160,7 +161,7 @@
       const e = S.eprops[id], key = ch.id + ':' + id, g = edgeEl(key); seen.add(key);
       const d = route(e, S.props);
       const [ln, tx] = g.children;
-      ln.setAttribute('d', d);
+      ln.setAttribute('d', d); g.children[2].setAttribute('d', d);
       if (e.k === 'async' || e.chg === 'del') ln.removeAttribute('pathLength'); else ln.setAttribute('pathLength', '1');
       if (e.noarrow) ln.removeAttribute('marker-end'); else ln.setAttribute('marker-end', 'url(#ah)');
       if (tx.textContent !== (e.l || '')) tx.textContent = e.l || '';
@@ -254,6 +255,7 @@
     const ch = CH[ci], S = stateAt(ch, si);
     renderNodes(ch, S); renderEdges(ch, S); renderChrome(S);
     if (motion) playFx(ch, ch.steps[si]);
+    document.dispatchEvent(new CustomEvent('walk:step'));
   }
   function go(c, s) {
     if (c < 0 || c >= CH.length) return;
@@ -265,7 +267,7 @@
   const prev = () => si > 0 ? go(ci, si - 1) : ci > 0 ? go(ci - 1, CH[ci - 1].steps.length - 1) : null;
 
   addEventListener('keydown', e => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     const k = e.key;
     if (help.classList.contains('on')) { help.classList.remove('on'); if (k === '?' || k === 'Escape') return; }
     if (k === ' ' || k === 'ArrowRight' || k === 'PageDown') { e.preventDefault(); next(); }
@@ -284,5 +286,6 @@
   buildRail();
   readHash();
   render(); writeHash();
-  window.WALK = { go, next, prev, state: () => ({ ci, si, chapters: CH.length, steps: CH.map(c => c.steps.length) }) };
+  window.WALK = { go, next, prev, state: () => ({ ci, si, chapters: CH.length, steps: CH.map(c => c.steps.length) }),
+    route, reserve(px) { reserved = px; fit(); } };
 })();

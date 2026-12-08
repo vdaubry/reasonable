@@ -158,6 +158,7 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
 /* edges */
 .e { opacity: 0; transition: opacity .45s ease; pointer-events: none; }
 .e.on { opacity: 1; }
+.e .hit { fill: none; stroke: transparent; stroke-width: 18; pointer-events: none; }
 .e.on.dim { opacity: .3; }
 .e .ln { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .7s ease .1s, stroke .4s; }
 .e.on .ln { stroke-dashoffset: 0; }

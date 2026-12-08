@@ -1,0 +1,60 @@
+/* The chat panel sits outside the scaled stage: its text keeps its size whatever the window. */
+.askhint { font-weight: 600; color: var(--accent); }
+body.askable #nodes .n.on:not(.k-tok):not(.k-lane):not(.k-solid) { cursor: pointer; }
+body.askable #nodes .n.on:not(.link):not(.k-tok):not(.k-lane):not(.k-solid):not(.k-note):hover { box-shadow: 0 0 0 4px rgba(0, 113, 227, .16); }
+body.askable .e.on .hit { pointer-events: stroke; cursor: pointer; }
+body.askable .e.on text { pointer-events: auto; cursor: pointer; }
+body.askable .e.on:hover .ln { stroke: var(--accent); stroke-width: 2.6; }
+body.askable #captext { cursor: pointer; }
+.n.asked { box-shadow: 0 0 0 4px rgba(0, 113, 227, .3) !important; opacity: 1 !important; }
+.e.asked { opacity: 1 !important; } .e.asked .ln { stroke: var(--accent); stroke-width: 3; } .e.asked text { fill: var(--accent); }
+.n.pointed { animation: pointed 1.5s ease; opacity: 1 !important; } .e.pointed .ln { stroke: var(--accent); stroke-width: 3.4; }
+@keyframes pointed { 0%, 60% { box-shadow: 0 0 0 7px rgba(0, 113, 227, .45); } 100% { box-shadow: 0 0 0 0 rgba(0, 113, 227, 0); } }
+
+#ask { position: fixed; top: 0; right: 0; bottom: 0; width: clamp(340px, 28vw, 440px); display: none; flex-direction: column; background: #fff; border-left: 1px solid var(--line); z-index: 60; font-size: 15px; line-height: 1.5; color: #30343c; }
+body.asking #ask { display: flex; }
+#ask header { display: flex; align-items: flex-start; gap: 10px; padding: 14px 14px 12px 20px; border-bottom: 1px solid var(--line); }
+#ask .where { flex: 1; min-width: 0; }
+#ask .crumb { display: block; font: 500 12px var(--mono); color: var(--grey); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ask .what { display: block; margin-top: 3px; font-size: 18px; font-weight: 660; letter-spacing: -.012em; color: var(--ink); line-height: 1.25; }
+#ask .x, .askover .x { all: unset; cursor: pointer; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; color: var(--grey); flex: none; }
+#ask .x:hover, .askover .x:hover { background: var(--soft); color: var(--ink); }
+#ask .thread { flex: 1; overflow-y: auto; padding: 16px 20px 6px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
+#ask .thread:empty::before { content: 'Ask anything about what is on screen. The answer is read from the code.'; color: var(--grey); font-size: 14px; }
+#ask .q { align-self: flex-end; max-width: 88%; background: var(--tint); border-radius: 14px 14px 4px 14px; padding: 8px 13px; color: var(--ink); }
+#ask .q .on { display: block; font: 500 11.5px var(--mono); color: #5b6472; letter-spacing: -.01em; margin-bottom: 1px; }
+#ask .a p { margin: 0 0 9px; } #ask .a ul { margin: 0 0 9px; padding-left: 19px; } #ask .a li { margin-bottom: 3px; }
+#ask .a b { color: var(--ink); font-weight: 650; }
+#ask .a code { font: 500 .86em var(--mono); letter-spacing: -.02em; background: var(--soft); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+#ask .a a { color: var(--accent); text-decoration: none; border-bottom: 1px dashed rgba(0, 113, 227, .5); }
+#ask .act { display: flex; align-items: center; gap: 8px; font: 500 12.5px var(--mono); color: var(--grey); letter-spacing: -.01em; overflow-wrap: anywhere; }
+#ask .act::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: askbeat 1s ease-in-out infinite; }
+@keyframes askbeat { 0%, 100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
+#ask .src { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+#ask .src code { font-size: 11.5px; color: #5b6472; background: var(--soft); }
+#ask .meta { font: 500 11px var(--mono); color: #a9aeb8; margin-top: 5px; }
+#ask .err { color: var(--red); font-size: 13.5px; }
+#ask .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 20px 2px; }
+#ask .chips[hidden] { display: none; }
+#ask .chips button { all: unset; cursor: pointer; font-size: 13px; color: #30343c; border: 1.2px solid var(--line); border-radius: 999px; padding: 4px 11px; }
+#ask .chips button:hover { border-color: var(--accent); color: var(--accent); }
+#ask form { display: flex; align-items: flex-end; gap: 8px; padding: 10px 14px 14px 20px; }
+#ask textarea { flex: 1; resize: none; font: inherit; color: var(--ink); border: 1.4px solid var(--line); border-radius: 12px; padding: 9px 12px; outline: none; background: var(--bg); }
+#ask textarea:focus { border-color: var(--accent); background: #fff; }
+#ask form button { all: unset; cursor: pointer; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 18px; font-weight: 700; flex: none; margin-bottom: 4px; }
+#ask.busy form button { background: var(--ink); font-size: 0; } #ask.busy form button::after { content: ''; width: 11px; height: 11px; background: #fff; border-radius: 2px; }
+
+/* figures */
+.askfig { position: relative; transform-origin: 0 0; user-select: none; }
+.askfig svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.askfig .n { cursor: default; }
+#ask .figcard { all: unset; cursor: zoom-in; display: block; border: 1.2px solid var(--line); border-radius: 12px; padding: 10px 10px 6px; margin-top: 8px; background: var(--bg); width: calc(100% - 22px); overflow: hidden; }
+#ask .figcard:hover { border-color: var(--accent); }
+#ask .figbox { position: relative; overflow: hidden; pointer-events: none; }
+#ask .figcap { display: block; font: 500 12px var(--mono); color: var(--accent); margin-top: 6px; }
+.askover { position: fixed; left: 0; top: 0; bottom: 0; z-index: 50; background: rgba(251, 251, 253, .965); cursor: zoom-out; animation: askin .22s ease; }
+@keyframes askin { from { opacity: 0; } }
+.askover .askfig { position: absolute; left: 0; top: 0; cursor: default; }
+.askover .overtitle { position: absolute; left: 0; right: 0; top: 30px; text-align: center; font-size: 21px; font-weight: 660; letter-spacing: -.012em; color: var(--ink); padding: 0 70px; }
+.askover .x { position: absolute; right: 18px; top: 22px; }
+.askover .overhint { position: absolute; left: 0; right: 0; bottom: 20px; text-align: center; font: 500 12.5px var(--mono); color: #9aa0ab; }
