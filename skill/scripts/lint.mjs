@@ -2,7 +2,9 @@
 // usage: node lint.mjs <walkthrough-dir>
 import { loadDoc, fold, words, strip } from './load.mjs';
 
-export const LIMITS = { firstScreen: 5, newPerStep: 7, captionWords: 45, stepsPerChapter: 12 };
+export const LIMITS = { firstScreen: 5, newPerStep: 7, known: 14, captionWords: 45, stepsPerChapter: 12 };
+const CHG = ['new', 'mod', 'del'];   // change marks of an impact walkthrough
+const MAPKIND = k => k === 'area' || k === 'grp';   // the project's map, drawn by H.radius: the reader knows it, it is not counted
 const STATES = { node: ['run', 'hot', 'wait', 'ok', 'err', 'off', 'ink', 'closed'], tok: ['cron', 'wait', 'ok', 'err', 'dead', 'ghost'], edge: ['call', 'async', 'ret', 'err', 'wait'] };
 
 export function lint(doc) {
@@ -27,25 +29,29 @@ export function lint(doc) {
       if (val && !STATES[kind].includes(val)) errors.push(`${where}: "${val}" is not a ${e ? 'kind of edge' : 'state of a ' + (kind === 'tok' ? 'token' : 'node')} ("${id}"; allowed: ${STATES[kind].join(', ')})`);
     };
     for (const id of ids) stateOk(id, nodes[id] || edges[id], `chapter ${c + 1}`);
+    const chgOk = (id, v, where) => { if (v.chg && !CHG.includes(v.chg)) errors.push(`${where}: "${v.chg}" is not a change mark ("${id}"; allowed: ${CHG.join(', ')}, or '' to clear)`); };
+    for (const id of ids) chgOk(id, nodes[id] || edges[id], `chapter ${c + 1}`);
     if (!ch.steps?.length) { errors.push(`chapter ${c + 1}: no steps`); return; }
     if (ch.steps.length > LIMITS.stepsPerChapter) warnings.push(`chapter ${c + 1}: ${ch.steps.length} steps (above ${LIMITS.stepsPerChapter}: consider splitting the chapter)`);
     let prev = null;
     ch.steps.forEach((st, s) => {
       for (const id of [...words(st.show), ...words(st.hide), ...words(st.focus), ...Object.keys(st.set || {})]) if (!ids.has(id)) errors.push(`${at(s)}: unknown element "${id}"`);
       for (const f of st.fx || []) if (!ids.has(f[1])) errors.push(`${at(s)}: fx on unknown element "${f[1]}"`);
-      for (const [id, v] of Object.entries(st.set || {})) if (ids.has(id)) stateOk(id, v, at(s));
+      for (const [id, v] of Object.entries(st.set || {})) if (ids.has(id)) { stateOk(id, v, at(s)); chgOk(id, v, at(s)); }
+      if (st.known) for (const id of words(st.show)) if ((nodes[id] || edges[id])?.chg) errors.push(`${at(s)}: "${id}" carries a change mark in a step that shows what the reader already knows`);
       for (const id of words(typeof st.quiet === 'string' ? st.quiet : '')) if (!words(st.show).includes(id)) errors.push(`${at(s)}: quiet names "${id}", which this step does not show`);
       for (const [id, v] of Object.entries(st.set || {})) if (nodes[id]?.k === 'tok' ? v.at && !nodes[v.at] : false) errors.push(`${at(s)}: token "${id}" moved to unknown node "${v.at}"`);
       // an element is new to the reader the first time its id appears in the whole walkthrough
-      const fresh = words(st.show).filter(id => !seenBefore.has(id) && !shown.has(id));
+      const fresh = words(st.show).filter(id => !seenBefore.has(id) && !shown.has(id) && !MAPKIND(nodes[id]?.k));
       words(st.show).forEach(id => shown.add(id));
-      if (c === 0 && s === 0 && fresh.length > LIMITS.firstScreen) errors.push(`${at(s)}: the first screen shows ${fresh.length} elements (max ${LIMITS.firstScreen})`);
+      if (st.known) { if (fresh.length > LIMITS.known) errors.push(`${at(s)}: ${fresh.length} elements in a step that shows what the reader already knows (max ${LIMITS.known}): draw the part the change touches, not the whole area`); }
+      else if (c === 0 && s === 0 && fresh.length > LIMITS.firstScreen) errors.push(`${at(s)}: the first screen shows ${fresh.length} elements (max ${LIMITS.firstScreen})`);
       else if (fresh.length > LIMITS.newPerStep) errors.push(`${at(s)}: ${fresh.length} new elements in one step (max ${LIMITS.newPerStep}): ${fresh.join(' ')}`);
       const n = strip(st.cap).split(' ').filter(Boolean).length;
       if (!n) errors.push(`${at(s)}: no caption`);
       if (n > LIMITS.captionWords) errors.push(`${at(s)}: caption is ${n} words (max ${LIMITS.captionWords})`);
       if (!(st.r || []).length) errors.push(`${at(s)}: no code reference`);
-      for (const r of st.r || []) if (!/^[\w@.\/+-]+:\d+(-\d+)?$/.test(r)) errors.push(`${at(s)}: bad reference "${r}" (want path/file.ext:12 or :12-40)`);
+      for (const r of st.r || []) if (!/^(base:)?[\w@.\/+-]+:\d+(-\d+)?$/.test(r)) errors.push(`${at(s)}: bad reference "${r}" (want path/file.ext:12 or :12-40; in an impact walkthrough also base:path/file.ext:12-40 and spec:12-40)`);
       const S = fold(ch, s);
       const sig = JSON.stringify([[...S.vis].sort(), [...S.vis].sort().map(id => S.props[id]), S.focus]);
       if (!S.vis.size) errors.push(`${at(s)}: nothing is visible`);

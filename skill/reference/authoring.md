@@ -82,6 +82,7 @@ breaks the line.
 | `note` | plain grey text | an annotation next to something |
 | `code` | monospace block | three or four lines of real expression or rule |
 | `tok` | coloured pill | the thing that travels: a request, a message, a job |
+| `area`, `grp` | a cell and a block of the project's map | only through `H.radius` (impact walkthroughs) |
 
 Options on any node: `st` (state, below), `keep: true` (never dimmed), `href` (below).
 `bar` takes `fill` (percent), `bar` (fill colour), `mark` (percent, a dashed red limit line).
@@ -157,6 +158,65 @@ say which, remove it.
 `href` on a node makes it a link, shown with a small arrow: `'#3.1'` jumps to a step of this
 walkthrough, `'other-area/index.html'` opens another one. Nothing else is
 clickable, by design.
+
+## Change marks and the known picture (impact walkthroughs)
+
+An impact walkthrough shows what a change does to a system the reader already knows. Three things
+exist only for it.
+
+**`known: true` on a step**: the step shows a picture the reader already has, so nothing in it is
+highlighted as new and nothing is dimmed. It may show up to 14 elements. Use it once, to open a
+chapter. No element shown by a known step may carry a change mark.
+
+**`chg` on a node or an edge**: `'new'` (the change adds it: green, `+`), `'mod'` (it exists and the
+change alters it: amber, `~`), `'del'` (the change removes it: red, `−`, struck through). Put it in
+the element's options when the element appears already marked (`box(…, { chg: 'new' })`,
+`E(a, b, 'label', { chg: 'new' })`), or in a `set` when a known element is altered
+(`set: { rank: { chg: 'mod', s: 'now per team' } }`). `chg: ''` clears it. A legend appears by itself
+whenever a mark is on screen. A mark is not a state: `st` still says what the element is doing.
+Mark only what the change touches. An element that stays as it is and matters to the story (a caller
+that will now receive something else) stays unmarked, with a `note` beside it.
+
+**`H.radius({ touched: [ids] })`**: the project's map as nodes, laid out like the map page: one
+`grp` per group (`g-<group name in lowercase, hyphens>`) and one `area` per area (`a-<area id>`).
+`touched` lists the area ids the change reaches; each is given room for its name and one line. It
+returns `{ nodes, all }`. These nodes are not counted by the limits: the reader knows the map.
+
+```js
+/* Chapter 1 — blast radius: the map, then each area the change reaches. */
+(() => {
+  const R = window.H.radius({ touched: ['billing', 'accounts'] });
+  window.H.add({
+    id: 'c1', title: 'Blast radius', short: 'Radius',
+    nodes: R.nodes, edges: {},
+    steps: [
+      { show: R.all, known: true,
+        cap: 'The system as you know it. This change adds <b>multi-currency invoices</b>.', r: ['spec:1-9'] },
+      { set: { 'a-billing': { chg: 'mod', s: 'an invoice gets a currency' } },
+        cap: 'Most of it lands in <b>Billing</b>: …', r: ['app/models/invoice.rb:12-40'] },
+      { set: { 'a-accounts': { chg: 'mod', s: 'default currency per client' } },
+        cap: '<b>Accounts</b> gains one setting, read by Billing.', r: ['app/models/client.rb:8-15'] },
+      { all: true, set: { 'a-billing': { href: '#2.1' } },
+        cap: 'Two areas of twelve. Reporting and exports are <b>not</b> touched: they still read amounts as euros.', r: ['base:app/reports/revenue.rb:20-31'] },
+    ],
+  });
+})();
+```
+
+The line on an area (`s`) is what the area gains, loses or does differently, in six words at most.
+On the last step, give each area that has a chapter an `href` to it.
+
+**References** in an impact walkthrough point to three places: `'path/file.rb:12-40'` is the code
+at the pinned commit (the head of a pull request; today's code for a spec); `'base:path/file.rb:12-40'`
+is the code before the change (`H.meta({ base })`), for "it used to"; `'spec:12-40'` is the spec file
+kept in the walkthrough folder as `spec.md`.
+
+**Change on a known picture** — the representation of every chapter after the first. Open with one
+`known` step: the part of the area the change touches, drawn as the reader knows it (when the area
+has a walkthrough, take the names and the shape from its `walkthrough.json`). Then one change per
+step: a new element appears marked `new` with its arrow; a known element is `set` to `mod` with a
+sublabel saying what is different; a removed one is `set` to `del`. Where behaviour changes, send a
+token down the old route, then down the new one: the reader sees the difference instead of reading it.
 
 ## Choosing a representation
 

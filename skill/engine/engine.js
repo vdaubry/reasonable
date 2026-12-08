@@ -19,6 +19,7 @@
   CH.forEach((ch, c) => ch.steps.forEach((st, s) => { for (const id of words(st.show)) intro[ch.id + ':' + id] ??= { step: `${c + 1}.${s + 1}`, refs: (st.r || []).join(' ') }; }));
   const tag = (el, ch, id) => { const t = intro[ch.id + ':' + id]; el.dataset.id = id; el.dataset.step = t ? t.step : ''; el.dataset.refs = t ? t.refs : ''; };
   const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const SIGN = { new: '+', mod: '~', del: '−' };   // change marks (impact walkthroughs): added, changed, removed
 
   /* ── scale the 1600×900 stage to the window ── */
   function fit() {
@@ -45,7 +46,7 @@
       }
     }
     for (const id of vis) if (!props[id] && !eprops[id]) console.warn('show: unknown id', ch.id, id);
-    const hush = new Set(words(last.quiet === true ? last.show : last.quiet));   // quiet: true, or the ids to show without the "new" highlight
+    const hush = new Set(words(last.quiet === true || last.known ? last.show : last.quiet));   // known: the picture the reader already has (impact walkthroughs)   // quiet: true, or the ids to show without the "new" highlight
     const fresh = new Set(words(last.show).filter(id => !hush.has(id)));
     const focus = new Set([...fresh, ...words(last.focus), ...Object.keys(last.set || {})]);
     /* resolve token anchors */
@@ -60,7 +61,7 @@
         }
       }
     }
-    return { vis, props, eprops, fresh, focus, all: !!last.all };
+    return { vis, props, eprops, fresh, focus, all: !!last.all || !!last.known };
   }
 
   /* ── nodes ── */
@@ -69,7 +70,7 @@
     if (!el) {
       el = document.createElement('div');
       el.className = 'n';
-      el.innerHTML = '<i class="fill"></i><i class="mark"></i><div class="nl"></div><div class="ns"></div>';
+      el.innerHTML = '<i class="fill"></i><i class="mark"></i><div class="nl"></div><div class="ns"></div><i class="chg"></i>';
       el.addEventListener('click', () => { if (el.dataset.href) location.href = el.dataset.href; });
       nodesEl.append(el); nodeEls.set(id, el);
     }
@@ -85,6 +86,8 @@
       if (p.len != null) el.style.setProperty('--len', p.len + 'px');
       if (p.fill != null) el.style.setProperty('--fill', p.fill + '%');
       if (p.bar) el.style.setProperty('--bar', p.bar); else el.style.removeProperty('--bar');
+      if (p.hue) el.style.setProperty('--hue', p.hue);
+      el.children[4].textContent = SIGN[p.chg] || '';
       if (p.mark != null) { el.style.setProperty('--mark', p.mark + '%'); el.style.setProperty('--markshow', '1'); } else el.style.setProperty('--markshow', '0');
       const nl = el.children[2], ns = el.children[3];
       if (nl.innerHTML !== (p.l || '')) nl.innerHTML = p.l || '';
@@ -92,8 +95,8 @@
       tag(el, ch, id);
       const href = p.href && !DEAD.has(p.href) ? p.href : '';
       el.dataset.href = href;
-      const dim = on && !S.all && !S.focus.has(id) && p.k !== 'lane' && !p.keep;
-      el.className = `n k-${p.k || 'box'}${p.st ? ' s-' + p.st : ''}${dim ? ' dim' : ''}${S.fresh.has(id) && p.k !== 'tok' ? ' new' : ''}${href ? ' link' : ''}`;
+      const dim = on && !S.all && !S.focus.has(id) && p.k !== 'lane' && p.k !== 'grp' && !p.keep;
+      el.className = `n k-${p.k || 'box'}${p.st ? ' s-' + p.st : ''}${SIGN[p.chg] ? ' c-' + p.chg : ''}${dim ? ' dim' : ''}${S.fresh.has(id) && p.k !== 'tok' ? ' new' : ''}${href ? ' link' : ''}`;
       if (!was) { void el.offsetWidth; el.style.transition = ''; }
       el.classList.toggle('on', on);
     }
@@ -158,7 +161,7 @@
       const d = route(e, S.props);
       const [ln, tx] = g.children;
       ln.setAttribute('d', d);
-      if (e.k === 'async') ln.removeAttribute('pathLength'); else ln.setAttribute('pathLength', '1');
+      if (e.k === 'async' || e.chg === 'del') ln.removeAttribute('pathLength'); else ln.setAttribute('pathLength', '1');
       if (e.noarrow) ln.removeAttribute('marker-end'); else ln.setAttribute('marker-end', 'url(#ah)');
       if (tx.textContent !== (e.l || '')) tx.textContent = e.l || '';
       if (e.l) {
@@ -169,7 +172,7 @@
       const on = S.vis.has(id);
       tag(g, ch, id);
       const dim = on && !S.all && !S.focus.has(id);
-      g.setAttribute('class', `e k-${e.k || 'call'}${on ? ' on' : ''}${dim ? ' dim' : ''}${S.fresh.has(id) ? ' new' : ''}${e.hot ? ' hot' : ''}`);
+      g.setAttribute('class', `e k-${e.k || 'call'}${SIGN[e.chg] ? ' c-' + e.chg : ''}${on ? ' on' : ''}${dim ? ' dim' : ''}${S.fresh.has(id) ? ' new' : ''}${e.hot ? ' hot' : ''}`);
     }
     for (const [key, g] of edgeEls) if (!seen.has(key)) g.setAttribute('class', 'e');
   }
@@ -221,12 +224,13 @@
       const t = e.target.closest('i'); if (t) go(ci, +t.dataset.s);
     });
   }
-  function renderChrome() {
+  function renderChrome(S) {
     const ch = CH[ci], st = ch.steps[si];
+    const marked = S && [...S.vis].some(id => SIGN[(S.props[id] || S.eprops[id] || {}).chg]);
     [...rail.querySelectorAll('button')].forEach((b, i) => b.className = i === ci ? 'now' : i < ci ? 'done' : '');
     $('#ticks').innerHTML = ch.steps.map((_, i) => `<i data-s="${i}" class="${i === si ? 'now' : i < si ? 'done' : ''}"></i>`).join('');
     const before = CH.slice(0, ci).reduce((n, c) => n + c.steps.length, 0), total = CH.reduce((n, c) => n + c.steps.length, 0);
-    capMeta.innerHTML = `<span><b>${ci + 1}</b> · ${esc(ch.title)}</span><span>step ${si + 1}/${ch.steps.length}</span><span class="sp"></span><span>${before + si + 1} of ${total}</span>`;
+    capMeta.innerHTML = `<span><b>${ci + 1}</b> · ${esc(ch.title)}</span><span>step ${si + 1}/${ch.steps.length}</span><span class="sp"></span>${marked ? '<span class="legend"><i class="c-new">+</i>added <i class="c-mod">~</i>changed <i class="c-del">−</i>removed</span>' : ''}<span>${before + si + 1} of ${total}</span>`;
     capText.dataset.step = `${ci + 1}.${si + 1}`; capText.dataset.refs = (st.r || []).join(' ');
     if (capText.dataset.k !== ci + '.' + si) {
       capText.dataset.k = ci + '.' + si;
@@ -248,7 +252,7 @@
 
   function render(motion = true) {
     const ch = CH[ci], S = stateAt(ch, si);
-    renderNodes(ch, S); renderEdges(ch, S); renderChrome();
+    renderNodes(ch, S); renderEdges(ch, S); renderChrome(S);
     if (motion) playFx(ch, ch.steps[si]);
   }
   function go(c, s) {

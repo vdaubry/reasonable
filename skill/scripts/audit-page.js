@@ -24,7 +24,7 @@
   for (let c = 0; c < CH.length; c++) for (let s = 0; s < CH[c].steps.length; s++) {
     WALK.go(c, s); await frame(); await new Promise(r => setTimeout(r, 200)); cap.style.opacity = 1;
     const id = `${c + 1}.${s + 1}`, F = fig.getBoundingClientRect();
-    const solid = [...document.querySelectorAll('#nodes .n.on')].filter(n => !/k-(lane|solid)/.test(n.className));
+    const solid = [...document.querySelectorAll('#nodes .n.on')].filter(n => !/k-(lane|solid|grp)/.test(n.className));
     for (let i = 0; i < solid.length; i++) for (let j = i + 1; j < solid.length; j++)
       if ((kind(solid[i]) === 'tok') === (kind(solid[j]) === 'tok')   // a token sitting on a box is intended
         && hit(solid[i].getBoundingClientRect(), solid[j].getBoundingClientRect(), 2)) out.overlaps.push(`${id} box over box: ${name(solid[i])} / ${name(solid[j])}`);

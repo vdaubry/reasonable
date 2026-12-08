@@ -2,7 +2,7 @@
 // source tree (files, lines), reports what the map leaves out, and marks the areas whose walkthrough exists.
 // usage: node map.mjs <OUT> [--src <source-repo>] [--shoot <dir>]     (--src defaults to the current directory)
 import fs from 'node:fs'; import path from 'node:path';
-import { listFiles, countLines, TEST, NOT_CODE, k } from './files.mjs';
+import { listFiles, countLines, match, TEST, NOT_CODE, k } from './files.mjs';
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const args = process.argv.slice(2);
 const opt = name => { const i = args.indexOf('--' + name); return i >= 0 ? args.splice(i, 2)[1] : null; };
@@ -52,10 +52,6 @@ if (/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(JSON.stringify(map))) problems.push('an e
 
 // ── measure: every tracked text file belongs to one area (longest matching path), to "ignore", or to nothing ──
 const files = listFiles(SRC), outRel = path.relative(SRC, OUT) + '/', lines = f => countLines(SRC, f);
-// a path is a folder ("src/billing/"), a file, or a pattern: * stands for anything but a slash, ** for anything
-const rx = new Map();
-const glob = p => { if (!rx.has(p)) rx.set(p, new RegExp('^' + p.split('**').map(s => s.split('*').map(t => t.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')).join('.*') + (p.endsWith('/') ? '' : '(/.*)?$'))); return rx.get(p); };
-const match = (f, p) => p.includes('*') ? glob(p).test(f) : p.endsWith('/') ? f.startsWith(p) : f === p || f.startsWith(p + '/');
 const size = new Map(areas.map(a => [a.id, { files: 0, lines: 0 }])), ignored = new Map((map.ignore || []).map(p => [p, 0])), loose = new Map();
 const hit = new Set();
 let mapped = 0, unmapped = 0, tests = 0;
@@ -101,6 +97,7 @@ const builtTopics = a => Object.fromEntries((a.topics || []).map(t => [t, `${a.i
 const data = { project: map.project, commit: map.commit, by: map.by, intro: map.intro, off: off.length ? 'Off the map: ' + off.join(' · ') : '',
   total: { files: [...size.values()].reduce((n, s) => n + s.files, 0), lines: mapped },
   groups: groups.map(g => ({ title: g.title, line: g.line, areas: g.areas.map(a => ({ id: a.id, title: a.title, line: a.line, walkthrough: a.walkthrough, paths: a.paths, topics: a.topics, builtTopics: builtTopics(a), uses: a.uses || [], ...size.get(a.id), built: fs.existsSync(path.join(OUT, a.id, 'index.html')) })) })) };
+fs.writeFileSync(path.join(OUT, 'map.data.json'), JSON.stringify(data) + '\n');   // the measured map: an impact walkthrough draws its first chapter from it
 fs.writeFileSync(path.join(OUT, 'index.html'), fs.readFileSync(path.join(HERE, '../map/template.html'), 'utf8')
   .replaceAll('{{PROJECT}}', esc(map.project)).replaceAll('{{TAGLINE}}', esc(map.tagline)).replace('/*DATA*/null', () => JSON.stringify(data).replace(/</g, '\\u003c')));
 console.log(`wrote ${path.relative('.', path.join(OUT, 'index.html'))}`);

@@ -126,6 +126,35 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
 .s-ink .nl { color: #fff; } .s-ink .ns { color: #b6bbc6; }
 .s-closed { opacity: .0; }
 
+/* the project's map inside a walkthrough (H.radius): a group and its areas, faint until the change reaches them */
+.k-grp { z-index: 1; background: color-mix(in srgb, var(--hue, #9aa0ab) 7%, var(--bg)); border: 1.5px solid var(--hue, #9aa0ab); border-radius: 12px; justify-content: flex-start; align-items: flex-start; padding: 7px 13px; }
+.k-grp .nl { font-size: 15.5px; font-weight: 680; }
+.k-grp.new { border-color: var(--hue, #9aa0ab); } .k-grp.new .nl { color: var(--ink); }
+.k-area { background: color-mix(in srgb, var(--hue, #9aa0ab) 24%, var(--bg)); border: 1.6px solid transparent; border-radius: 8px; justify-content: flex-start; align-items: flex-start; text-align: left; padding: 6px 10px; overflow: visible; }
+.k-area .nl { font-size: 14.5px; font-weight: 640; white-space: nowrap; }
+.k-area .nl small { font-size: 11px; }
+.k-area .ns { font-size: 12.5px; color: var(--ink2, #30343c); white-space: pre-line; }
+.k-area.on.dim { opacity: .5; } .k-area.on.dim.c-new, .k-area.on.dim.c-mod, .k-area.on.dim.c-del { opacity: .92; }
+.k-area.new { border-color: transparent; } .k-area.new .nl { color: var(--ink); }
+
+/* change marks: what a change adds, alters or removes. The sign carries the meaning, the colour repeats it. */
+.n .chg { display: none; position: absolute; left: -10px; top: -10px; width: 22px; height: 22px; border-radius: 50%; place-items: center; font: 700 14px/1 var(--mono); color: #fff; font-style: normal; z-index: 2; }
+.c-new .chg, .c-mod .chg, .c-del .chg { display: grid; }
+.n.c-new { border-color: var(--green); background: var(--greenbg); border-style: solid; } .c-new .chg { background: var(--green); }
+.n.c-mod { border-color: var(--amber); background: var(--amberbg); border-style: solid; } .c-mod .chg { background: var(--amber); }
+.n.c-del { border-color: var(--red); background: var(--redbg); border-style: dashed; } .c-del .chg { background: var(--red); }
+.n.c-new .nl, .n.c-mod .nl, .n.c-del .nl { color: var(--ink); }
+.n.c-del .nl { text-decoration: line-through; text-decoration-color: var(--red); }
+.k-note.c-new, .k-note.c-mod, .k-note.c-del { background: transparent; border: none; }
+.e.c-new .ln { stroke: var(--green); stroke-width: 2.4; } .e.c-new text { fill: var(--green); }
+.e.c-mod .ln { stroke: var(--amber); stroke-width: 2.4; } .e.c-mod text { fill: var(--amber); }
+.e.c-del .ln { stroke: var(--red); stroke-dasharray: 3 6; stroke-dashoffset: 0; } .e.c-del text { fill: var(--red); }
+/* a change already shown stays readable while the next one is introduced */
+.n.on.dim.c-new, .n.on.dim.c-mod, .n.on.dim.c-del { opacity: .78; } .e.on.dim.c-new, .e.on.dim.c-mod, .e.on.dim.c-del { opacity: .7; }
+#capmeta .legend { display: flex; align-items: center; gap: 6px; margin-right: 10px; }
+#capmeta .legend i { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; font: 700 12px/1 var(--mono); color: #fff; font-style: normal; margin-left: 8px; }
+#capmeta .legend .c-new { background: var(--green); } #capmeta .legend .c-mod { background: var(--amber); } #capmeta .legend .c-del { background: var(--red); }
+
 /* edges */
 .e { opacity: 0; transition: opacity .45s ease; pointer-events: none; }
 .e.on { opacity: 1; }

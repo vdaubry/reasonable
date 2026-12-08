@@ -1,6 +1,6 @@
 ---
 name: walkthrough
-description: Document a codebase for a senior engineer in two forms. "map" draws one picture of the whole project, its main areas grouped the way the project itself is cut, each area selectable. "walkthrough <area>" researches one area in the code and builds an animated, step-by-step walkthrough the reader advances with Space, the way a senior engineer onboards a newcomer. Use when asked to map, document or explain a codebase or one of its subsystems this way.
+description: Document a codebase for a senior engineer in two forms. "map" draws one picture of the whole project, its main areas grouped the way the project itself is cut, each area selectable. "walkthrough <area>" researches one area in the code and builds an animated, step-by-step walkthrough the reader advances with Space, the way a senior engineer onboards a newcomer. "impact <spec file or pull request>" shows, in the same form, what a change does to the system: which areas it reaches, what each gains, loses or does differently, and what to check before saying yes. Use when asked to map, document or explain a codebase or one of its subsystems this way, or to explain the impact or blast radius of a spec, a pull request or a range of commits.
 ---
 
 # Walkthrough
@@ -18,6 +18,8 @@ the story, the content files and looking at the result until it is right.
 
 - The request says `map` (or `survey`), or asks to map the project or list its areas: procedure 1.
 - The request names an area (an id from the map, or a sentence): procedure 2.
+- The request says `impact`, or asks what a spec, a pull request or a range of commits changes,
+  touches or risks: procedure 3.
 - The request names nothing: draw the map if `OUT/map.json` does not exist; otherwise list its areas,
   say which have a walkthrough, and ask which one to build.
 
@@ -38,6 +40,9 @@ OUT/
     index.html engine.js style.css helpers.js     written by the build
     walkthrough.json   written by the build: every step with its caption, elements and refs
     facts.md           written by the build: one line per claim, with its refs
+  changes/<name>/      one folder per impact walkthrough (procedure 3), same contents, plus
+                       spec.md when the change is a spec
+  map.data.json        written by map.mjs: the measured map, read by impact walkthroughs
 ```
 
 Write only inside `OUT`. Never commit, never change any other file of the project. Requirements:
@@ -265,6 +270,91 @@ it in place: keep what is still true, do not create a second folder.
 9. **Report** to the user: where the page is (`OUT/<area-id>/index.html`, it opens from disk);
    chapters and steps; the spot-check result (held / corrected, and what was wrong); anything the
    code did not let you determine; where docs and code disagree; the weakest two or three steps.
+
+## Procedure 3: impact <spec file | pull request | commit range>
+
+The reader is an engineer who knows this system and knows nothing of the change. For a pull request,
+they will read its description and not its code: they assume the code is competently written, and
+what they have to decide is whether its consequences are acceptable. For a spec, they have to decide
+whether it can be built as written. In ten minutes the page must tell them which areas the change
+reaches, what each one gains, loses or does differently, and what to check before saying yes.
+
+It is a walkthrough, built with the same engine, with these differences in the rules:
+
+- **Start from what the reader knows**, not from an empty screen (this replaces rule 2). Chapter 1
+  opens on the project's map. Every later chapter opens on the part of an area the change touches,
+  as it is today.
+- **One change per step, and its consequence.** The mark on the element says what happened to it
+  (added, changed, removed). The caption says what the system does differently because of it. "Adds
+  a nullable column to tags" is the diff. "A tag can now belong to a category, and every existing
+  tag starts without one" is the impact. Write the second.
+- **Say what does not change** wherever the reader would otherwise worry: the query that still
+  works, the caller that needs no edit, the data that is not migrated.
+- Rules 1 and 3 to 9 hold as written.
+
+1. **The map first.** `OUT/map.json` and `OUT/map.data.json` must exist. If there is no map, run
+   procedure 1. If only `map.data.json` is missing, run `node SKILL/scripts/map.mjs OUT`.
+
+2. **Pin the change and lay it over the map.** The folder is `OUT/changes/<short-name>/`.
+   - *A pull request or a range.* `head` is the tip of the change, `base` the commit it was branched
+     from (for a merged pull request: the first parent of the merge commit, and `head` the merge
+     commit). From `PROJECT`:
+     ```
+     node SKILL/scripts/touch.mjs OUT <base>..<head>
+     ```
+     prints the areas the diff touches with their files, the tests it changes, and a watch list
+     (migrations, dependencies, configuration, routes). Read the description of the pull request
+     (`gh pr view <n>` when available, else the merge commit message, else what the user gives you).
+     Then read the diff one area at a time (`git diff <base> <head> -- <paths>`), and read the
+     central changed files whole at `head`: a hunk read without what surrounds it misleads.
+   - *A spec.* Copy it to `OUT/changes/<short-name>/spec.md` and read it whole. List what it
+     requires. For each requirement, find where it lands: the map's areas, their topics and entry
+     files tell you where to look; read that code. Nothing is built yet, so you are predicting:
+     what must be added, which existing behaviour must change, and what the spec does not say.
+     Pin `commit` to the current `HEAD`.
+
+3. **Look beyond the diff.** For every public thing the change alters or removes (a method, a
+   column, a route, an event, a job, a setting), search for who else uses it. A user that the change
+   does not touch is the part of the blast radius the diff cannot show: it goes on the page, either
+   as an unmarked element with a note or as a row of the last chapter. For a spec, the same search
+   tells you what will have to change that the spec does not list.
+
+4. **Sort the areas.** An area where behaviour changes gets its own chapter: five at most, the most
+   consequential first. Areas touched mechanically (a renamed call, a translation, a view adjusted)
+   appear on the map in chapter 1 and share one short chapter, or none.
+
+5. **Read `SKILL/reference/authoring.md` in full** (its section on change marks is written for this
+   procedure), then write `storyboard.md`:
+   - **Chapter 1, blast radius**: the map from `H.radius`. First step: the whole map, `known`. Then
+     one step per area reached, most important first; minor areas may share a step. Each marks the
+     area and puts one line on it. Last step, `all: true`: how many areas of how many, the nature of
+     the change in one sentence, and what is not touched that one would expect to be.
+   - **One chapter per major area**, representation "change on a known picture".
+   - **Last chapter, the decision**: "Before merging" for a pull request, "Before building" for a
+     spec. A list, one row per thing to check or decide, each with a state: `ok` when the change
+     itself covers it (cite the test or the spec line), `wait` when it is open (not tested, not
+     specified, depends on data you cannot see), `err` when it conflicts with something that
+     exists. Typical rows for a pull request: data migration and whether it can be rolled back;
+     behaviour users will see change; users of the changed code outside the diff; deployment order,
+     flags and settings; which new paths have a test and which do not; new queries on hot paths.
+     For a spec: points left undecided; contradictions with current behaviour; parts larger than
+     they read; data to migrate. Reveal the rows one or two per step, the open ones last. Do not
+     give a verdict: give what is needed to reach one.
+   - 20 to 40 steps in all. The reader knows the system: do not re-explain it.
+
+6. **Author the content.** `content/00.js`:
+   `H.meta({ title, subtitle, commit: '<head>', base: '<base>', kind: 'pr' })` for a pull request,
+   `H.meta({ title, subtitle, commit: '<HEAD>', kind: 'spec' })` for a spec. Every step that states a
+   change cites the lines that make it: the code at `head`, `base:` lines when the caption says how
+   it was before, `spec:` lines for what the spec asks. A step of a spec's walkthrough cites both the
+   spec lines and the current code where they land.
+
+7. **Build, look, check, report**, exactly as steps 5 to 7 and 9 of procedure 2, with
+   `OUT/changes/<short-name>` as the folder. In the spot-check, a claim about a change holds only if
+   the cited lines differ between `base` and `head` in the way the caption says: check with
+   `git diff <base> <head> -- <file>`. The report gives: where the page is; the areas reached; the
+   three to five consequences that matter most; every row of the last chapter that is `wait` or
+   `err`; what you could not determine.
 
 ## Lessons from the first build
 
