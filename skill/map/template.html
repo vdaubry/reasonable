@@ -103,7 +103,9 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
     const N = a.topics.length, left = x + 10, right = x + w - 10, top = base + 13, bottom = y + h - 7, cap = w * h > 90000 ? 16 : w * h > 45000 ? 14.5 : w * h > 18000 ? 13 : 12;
     if (!N || bottom - top < 20) return;
     const flow = (labels, size) => { const ph = size + 14, pad = size > 13 ? 12 : 9; let cx = left, cy = top; const out = [];
-      for (const l of labels) { const pw = tw(l.t, size, 520) + pad * 2; if (pw > right - left) return null;
+      for (let l of labels) { let pw = tw(l.t, size, 520) + pad * 2;
+        if (pw > right - left) { if (size > 11) return null;   // a topic wider than its cell: a smaller size first, then cut short
+          let t = l.t; while (t.length > 3 && tw(t + '…', size, 520) + pad * 2 > right - left) t = t.slice(0, -1); l = { ...l, t: t.trim() + '…' }; pw = tw(l.t, size, 520) + pad * 2; }
         if (cx + pw > right) { cx = left; cy += ph + 6; } if (cy + ph > bottom) return null; out.push({ ...l, x: cx, y: cy, w: pw, h: ph, size }); cx += pw + 6; }
       return out; };
     const all = a.topics.map(t => ({ t }));
