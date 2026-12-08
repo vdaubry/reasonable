@@ -55,8 +55,8 @@ Each chapter is one file (`01.js`, `02.js`, …) that calls `H.add` once:
 ## The figure
 
 Coordinates are in a fixed space **1600 wide × 664 high**, origin top-left; the page scales it to the
-window. Keep 20 px clear on every side. The caption sits below the figure and is not your concern
-beyond its 45-word limit.
+window. Keep 20 px clear on every side. The caption sits below the figure: within the 45-word limit
+it takes two lines, sometimes three, and three lines fit. Do not rewrite a caption to save a line.
 
 ## Nodes
 
@@ -88,12 +88,19 @@ Options on any node: `st` (state, below), `keep: true` (never dimmed), `href` (b
 
 A token is `tok(label, at, { dx, dy, st, w })`: it sits at the centre of node `at`, offset by
 `dx`/`dy` (use `dy` of about minus half the node's height minus 20 to sit above it). Its width
-follows its label. Move it with `set: { job: { at: 'worker' } }` and it glides there.
+follows its label. Move it with `set: { job: { at: 'worker' } }` and it glides there; `dx`/`dy` keep
+their previous values unless you set them too, and `l` relabels it on the way. A token cannot be shown
+and moved in the same step, and one token cannot split into two: show the second token where it is
+born, and move it in the next step.
 
-States (`st`): `run` (blue, with a moving underline: working now), `hot` (blue: the one to look at),
-`wait` (amber, dashed: blocked or queued), `ok` (green), `err` (red), `off` (grey, dashed: disabled or
-gone), `ink` (dark fill). For tokens: `cron` (dark), `wait`, `ok`, `err`, `dead` (grey, struck
-through), `ghost` (outline only: a copy, a record, a badge).
+States (`st`) of a node, any kind except `tok`: `run` (blue, with a moving underline: working now),
+`hot` (blue: the one to look at), `wait` (amber, dashed: blocked or queued), `ok` (green), `err` (red),
+`off` (grey, dashed: disabled or gone), `ink` (dark fill).
+
+States of a token are a different list: no state is the default, a solid blue pill; then `cron`
+(dark), `wait` (amber), `ok` (green), `err` (red), `dead` (grey, struck through), `ghost` (outline
+only: a copy, a record, a badge). A node state on a token is unreadable; the build rejects it.
+`st: ''` in a `set` clears a state on either.
 
 **Ids are global across chapters.** A node with the same id in a later chapter is the same box: if
 its coordinates differ there, it moves. Reuse an id when it is the same thing, and give it the same
@@ -102,8 +109,14 @@ position unless the move means something. Edge ids are per chapter.
 ## Edges
 
 `E(from, to, label, options)`. An end is `'id.side.pct'`: side `l`, `r`, `t` or `b`, and an optional
-position along that side from 0 to 100 (default 50). `'sched.r'` is the middle of the right side;
-`'sched.l.25'` is a quarter of the way down the left side. An end can also be a point `[x, y]`.
+position along that side from 0 to 100 (default 50, decimals allowed). `'sched.r'` is the middle of
+the right side; `'sched.l.25'` is a quarter of the way down the left side. Any node can be an end,
+containers included. An end can also be a point `[x, y]`.
+
+An arrow is straight only when its two ends line up. Between boxes of different sizes, compute the
+percentage that makes them line up (`'a.b.37.5'`), or the arrow gets a small jog. The arrowhead
+follows the last segment: when the destination is a point, make sure the arrow arrives along the axis
+you mean (give the corner with `via` if not).
 
 Routing is orthogonal and automatic: side-to-side ends get one elbow halfway (`mx` moves a vertical
 segment, `my` a horizontal one); `via: [[x, y], …]` gives the corners yourself. For a sequence diagram
@@ -130,7 +143,7 @@ are not highlighted as new).
 | `set` | `{ id: { …properties } }`: change anything about a node or an edge. Position and size changes animate; `l`/`s` change the text; `st` the state; `at` moves a token; `fill` grows a bar. |
 | `focus` | ids to keep at full strength besides those shown or set. Everything else visible is dimmed. |
 | `all: true` | dim nothing (a summary step). |
-| `quiet: true` | show without the "new" highlight. |
+| `quiet` | `true`: show everything in this step without the "new" highlight. Or a list of ids (`quiet: 'orch db'`): only those, for a known element that returns next to new ones. |
 | `cap` | the caption. HTML: `<b>` for the term being introduced, `<code>` for an identifier, `<em>` for a coloured emphasis. |
 | `fx` | one-shot motions, below. |
 | `r` | the references: `'path/from/repo/root.ts:12-40'` or `':12'`. At least one. They must be the lines that show the caption is true, not the top of the file. |
@@ -156,7 +169,11 @@ opening chapter.
 
 **Decision flow** — "what can happen to it here". A column of `guard` rows joined top to bottom, each
 with its outcome to the right as an `exit` or a `state`. Reveal one guard and its outcome per step, in
-the order the code evaluates them. Say which outcomes are silent.
+the order the code evaluates them. Say which outcomes are silent. Label the sideways arrow with the
+answer that leads to the outcome (`'yes'`); the unlabelled downward arrow is then the other answer.
+Label both when a guard reads more naturally the other way round. A long column of guards revealed
+one by one is a list: move a token down it and stop it where it is refused, so that something
+happens.
 
 ```js
 g1: guard(860, 70, 300, 42, 'already running?'), x1: exit(1210, 70, 150, 42, 'skipped'),
@@ -199,8 +216,10 @@ an axis where x is time (pick a scale, for example 15 px per second), `note` nod
   the steps. Elements do not rearrange themselves; what you place in step 1 is where it is in step 9.
 - Read left to right for flow, top to bottom for order in time or precedence.
 - Sizes that work: main boxes 200–330 × 90–110, modules 150–200 × 76–84, guards and slots 42–60
-  high, layers 34 high. A label needs about 10 px per character, a sublabel about 8, plus 24 of
-  padding; if the text does not fit, widen the box or shorten the text.
+  high, layers 34 high. A label needs about 10 px per character in a `box`, about 8 in the smaller
+  kinds (`mod`, `guard`, `exit`, `state`, `slot`, `layer`); a sublabel about 8; plus 24 of padding
+  (40 on the left of a `guard`). If the text does not fit, widen the box or shorten the text.
+- The title of a `lane` or a `solid` takes its top 36 px: start what it contains 40 px below its top.
 - Leave at least 60 px between two boxes joined by a labelled arrow, more if the label is long: a
   label needs about 8 px per character along the arrow.
 - Do not let an arrow pass through a box. Route around with `mx`, `my` or `via`, or move the box.

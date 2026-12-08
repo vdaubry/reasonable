@@ -111,19 +111,20 @@ it in place: keep what is still true, do not create a second folder.
    every cited line before it reaches a caption: in the first build, all three factual errors came
    from sentences resting on a helper's summary.
 
-3. **Write `storyboard.md`** in the topic folder before any content. It is short:
+3. **Read `SKILL/reference/authoring.md` in full**, then **write `storyboard.md`** in the topic
+   folder before any content. The storyboard needs the node kinds and the token model, so the
+   reference comes first. It is your plan: you need not keep it in sync after the build. It is short:
    - the one question the walkthrough answers, and the three to six things the reader must know by
      the end;
    - chapters, in order. Chapter 1 is the simplest true end-to-end path. Each later chapter adds one
      real complication to the picture the reader already has. A small topic is one or two chapters,
      10 to 20 steps; a large one is rarely above eight chapters and 70 steps;
-   - for each chapter, the representation (read `SKILL/reference/authoring.md`, section "Choosing a
-     representation") and one line per step: what appears or changes, the claim, the refs.
+   - for each chapter, the representation (section "Choosing a representation" of the reference)
+     and one line per step: what appears or changes, the claim, the refs.
    Vary the representation with what the chapter has to show. Do not use one diagram type throughout.
 
-4. **Author the content.** Read `SKILL/reference/authoring.md` fully first; it defines the format and
-   gives layout guidance. Write `content/00.js` (title, commit, shared path prefixes) and one file per
-   chapter (`01.js`, `02.js`, …).
+4. **Author the content.** Write `content/00.js` (title, commit, shared path prefixes) and one file
+   per chapter (`01.js`, `02.js`, …).
 
 5. **Build.** From `PROJECT`:
    ```
@@ -134,12 +135,13 @@ it in place: keep what is still true, do not create a second folder.
 
    | Gate | Limit |
    |---|---|
-   | elements on the first screen | at most 5 |
-   | new elements in one step | at most 7 (an element already shown in an earlier chapter is not new) |
+   | elements on the first screen | at most 5 (boxes, arrows and tokens all count) |
+   | new elements in one step | at most 7, counted the same way (an element already shown in an earlier chapter is not new) |
    | caption | at most 45 words |
    | references | every step has at least one; file and line range exist at the commit |
    | every element | is shown by some step |
    | every step | changes the picture, or plays a motion |
+   | states | a state or edge kind must exist for that kind of element |
    | steps in a chapter | warning above 12 |
 
    When a gate fails, fix the content: split the step, cut the sentence, remove the unused element.
@@ -151,10 +153,13 @@ it in place: keep what is still true, do not create a second folder.
    node SKILL/scripts/audit.mjs OUT/<topic-id>
    node SKILL/scripts/shoot.mjs OUT/<topic-id> /tmp/shots-<topic-id>
    ```
-   `audit` must report `rewind: ok` and `console: clean`; it also lists overlaps and overflows to look
-   at. `shoot` writes one PNG per step (a step id such as `2.4`, or a chapter number, limits it;
-   `--wait 450` catches a step mid-transition, which is how you confirm a motion really plays). Open
-   the screenshots and look at every step at least once. Look for: text cut off or outside its box;
+   Both can be run from anywhere. `audit` must report `rewind: ok` and `console: clean`. Its layout
+   list is narrow: boxes or labels that overlap, leave the figure or overflow their box. It does not
+   see an unreadable colour, an arrowhead pointing the wrong way, an arrow through a box, or an
+   element in the wrong place: in the first cold run it flagged nothing while seven real problems
+   were on screen. `shoot` writes one PNG per step (a step id such as `2.4`, or a chapter number,
+   limits it; `--wait 450` catches a step mid-transition, which is how you confirm a motion really
+   plays). Open the screenshots and look at every step at least once. Look for: text cut off or outside its box;
    an arrow crossing a box or a label; two labels on top of each other; an element that appears far
    from what it relates to; a step where the eye does not know where to go; a step where nothing
    seems to change; a caption that describes something not on screen. Fix the content, rebuild, shoot
@@ -164,9 +169,12 @@ it in place: keep what is still true, do not create a second folder.
    ```
    node SKILL/scripts/spot.mjs OUT/<topic-id> 25
    ```
-   prints 25 random claims (all of them if there are fewer) with the code they cite. Re-read each
-   against its lines as a sceptical reviewer would. A claim holds only if the cited lines show it.
-   Correct what does not hold, rebuild, and keep the count for your report.
+   (`--src <repo>` as for the build) prints 25 random claims, all of them if there are fewer, with
+   the code they cite. A claim is a step's caption **and the labels that step puts on screen**
+   ("every 30 s" on a box is a claim). Re-read each against its lines as a sceptical reviewer would.
+   A claim holds only if the cited lines show it; if they stop just short of it, widen or add the
+   reference. Excerpts longer than 60 lines are cut, and say so: read the rest yourself. Correct what
+   does not hold, rebuild, shoot the steps you changed, and keep the count for your report.
 
 8. **Refresh the map.** If `OUT/content/` exists, run `node SKILL/scripts/build.mjs OUT` so the
    topic's box becomes a link.
@@ -182,6 +190,9 @@ it in place: keep what is still true, do not create a second folder.
   parts at the edge of the topic that were read less carefully. Spot-check those first.
 - **Captions grow.** The first version had captions up to 68 words. Past 45 the caption no longer
   fits comfortably and stops being a caption. When a step needs more words, it is two steps.
+- **Trimming creates errors.** Cutting a caption to fit the limit removes the qualifier that made it
+  true ("runs still running are marked interrupted" was false once "except background jobs" had been
+  cut). Re-read the claim against the code after every cut, or split the step instead.
 - **A chapter that only reveals and dims is a weak chapter.** The good ones had something that moved
   for a reason: a token travelling through the parts, a queue slot filling, a bar growing to a limit.
   If a chapter is a list, ask what changes over time in it, and show that.
