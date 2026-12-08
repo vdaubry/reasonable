@@ -105,7 +105,8 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
     const flow = (labels, size) => { const ph = size + 14, pad = size > 13 ? 12 : 9; let cx = left, cy = top; const out = [];
       for (let l of labels) { let pw = tw(l.t, size, 520) + pad * 2;
         if (pw > right - left) { if (size > 11) return null;   // a topic wider than its cell: a smaller size first, then cut short
-          let t = l.t; while (t.length > 3 && tw(t + '…', size, 520) + pad * 2 > right - left) t = t.slice(0, -1); l = { ...l, t: t.trim() + '…' }; pw = tw(l.t, size, 520) + pad * 2; }
+          let t = l.t; while (t.length > 3 && tw(t + '…', size, 520) + pad * 2 > right - left) t = t.slice(0, -1); if (t.length < 12) return null;   // too little left to read: the topic is counted instead
+          l = { ...l, t: t.trim() + '…' }; pw = tw(l.t, size, 520) + pad * 2; }
         if (cx + pw > right) { cx = left; cy += ph + 6; } if (cy + ph > bottom) return null; out.push({ ...l, x: cx, y: cy, w: pw, h: ph, size }); cx += pw + 6; }
       return out; };
     const all = a.topics.map(t => ({ t }));
