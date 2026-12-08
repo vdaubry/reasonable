@@ -15,3 +15,8 @@ Started 08/12/2026 15:26. Brief: package the option-1 orchestrator walkthrough a
 - SKILL.md, reference/authoring.md, README.md (verify install paths for Claude Code and Codex)
 - cold smoke test with a sub-agent (scheduler topic), publish to site/orchestrator/smoke-scheduler/, fix the skill from what it stumbled on
 - merge to main, push, delete worktree and branch
+
+## 15:44
+- Example published to system-map/site/orchestrator/walkthrough/ and checked from the live URL (16 screenshots at 1440×900, console clean).
+- SKILL.md, reference/authoring.md, README.md written. Install paths: Claude Code `~/.claude/skills/<name>` (official docs, symlink supported); Codex `~/.agents/skills/<name>` (official docs; not run here).
+- Cold smoke test launched 15:43:19 with a frozen copy of skill/ (commit 72b8d29) in system-map/smoke/skill. Output expected in system-map/smoke/walkthroughs/scheduler. When it returns: publish as-is to site/orchestrator/smoke-scheduler/, fix the skill for what it stumbled on, record here.
