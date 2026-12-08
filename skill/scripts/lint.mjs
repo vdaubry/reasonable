@@ -1,0 +1,59 @@
+// Gates on the authored content. Errors fail the build; warnings are printed.
+// usage: node lint.mjs <walkthrough-dir>
+import { loadDoc, fold, words, strip } from './load.mjs';
+
+export const LIMITS = { firstScreen: 5, newPerStep: 7, captionWords: 45, stepsPerChapter: 12 };
+
+export function lint(doc) {
+  const errors = [], warnings = [], seenBefore = new Set();
+  const m = doc.meta || {};
+  for (const k of ['title', 'commit']) if (!m[k]) errors.push(`meta: "${k}" is missing (call H.meta({ title, subtitle, commit }) in content/00.js)`);
+  if (!doc.chapters.length) errors.push('no chapters');
+  const chIds = new Set();
+  doc.chapters.forEach((ch, c) => {
+    const at = s => `${c + 1}.${s + 1}`;
+    if (!ch.id || chIds.has(ch.id)) errors.push(`chapter ${c + 1}: id missing or duplicated ("${ch.id}")`);
+    chIds.add(ch.id);
+    if (!ch.title) errors.push(`chapter ${c + 1}: no title`);
+    const nodes = ch.nodes || {}, edges = ch.edges || {};
+    for (const id in edges) if (nodes[id]) errors.push(`chapter ${c + 1}: "${id}" is both a node and an edge`);
+    const ids = new Set([...Object.keys(nodes), ...Object.keys(edges)]), shown = new Set();
+    for (const [id, e] of Object.entries(edges)) for (const end of [e.a, e.b]) if (typeof end === 'string' && !nodes[end.split('.')[0]]) errors.push(`chapter ${c + 1}: edge "${id}" is anchored to unknown node "${end}"`);
+    for (const [id, n] of Object.entries(nodes)) if (n.k === 'tok' && n.at && !nodes[n.at]) errors.push(`chapter ${c + 1}: token "${id}" sits at unknown node "${n.at}"`);
+    if (!ch.steps?.length) { errors.push(`chapter ${c + 1}: no steps`); return; }
+    if (ch.steps.length > LIMITS.stepsPerChapter) warnings.push(`chapter ${c + 1}: ${ch.steps.length} steps (above ${LIMITS.stepsPerChapter}: consider splitting the chapter)`);
+    let prev = null;
+    ch.steps.forEach((st, s) => {
+      for (const id of [...words(st.show), ...words(st.hide), ...words(st.focus), ...Object.keys(st.set || {})]) if (!ids.has(id)) errors.push(`${at(s)}: unknown element "${id}"`);
+      for (const f of st.fx || []) if (!ids.has(f[1])) errors.push(`${at(s)}: fx on unknown element "${f[1]}"`);
+      for (const [id, v] of Object.entries(st.set || {})) if (nodes[id]?.k === 'tok' ? v.at && !nodes[v.at] : false) errors.push(`${at(s)}: token "${id}" moved to unknown node "${v.at}"`);
+      // an element is new to the reader the first time its id appears in the whole walkthrough
+      const fresh = words(st.show).filter(id => !seenBefore.has(id) && !shown.has(id));
+      words(st.show).forEach(id => shown.add(id));
+      if (c === 0 && s === 0 && fresh.length > LIMITS.firstScreen) errors.push(`${at(s)}: the first screen shows ${fresh.length} elements (max ${LIMITS.firstScreen})`);
+      else if (fresh.length > LIMITS.newPerStep) errors.push(`${at(s)}: ${fresh.length} new elements in one step (max ${LIMITS.newPerStep}): ${fresh.join(' ')}`);
+      const n = strip(st.cap).split(' ').filter(Boolean).length;
+      if (!n) errors.push(`${at(s)}: no caption`);
+      if (n > LIMITS.captionWords) errors.push(`${at(s)}: caption is ${n} words (max ${LIMITS.captionWords})`);
+      if (!(st.r || []).length) errors.push(`${at(s)}: no code reference`);
+      for (const r of st.r || []) if (!/^[\w@.\/+-]+:\d+(-\d+)?$/.test(r)) errors.push(`${at(s)}: bad reference "${r}" (want path/file.ext:12 or :12-40)`);
+      const S = fold(ch, s);
+      const sig = JSON.stringify([[...S.vis].sort(), [...S.vis].sort().map(id => S.props[id]), S.focus]);
+      if (!S.vis.size) errors.push(`${at(s)}: nothing is visible`);
+      else if (sig === prev && !(st.fx || []).length) errors.push(`${at(s)}: nothing visibly changes (same picture as the previous step, no motion)`);
+      prev = sig;
+    });
+    for (const id of ids) if (!shown.has(id)) errors.push(`chapter ${c + 1}: element "${id}" is never shown`);
+    shown.forEach(id => seenBefore.add(id));
+  });
+  return { errors, warnings };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const { doc } = loadDoc(process.argv[2] || '.');
+  const { errors, warnings } = lint(doc);
+  for (const w of warnings) console.log('warn  ' + w);
+  for (const e of errors) console.log('FAIL  ' + e);
+  console.log(`lint: ${errors.length} failure(s), ${warnings.length} warning(s)`);
+  process.exit(errors.length ? 1 : 0);
+}

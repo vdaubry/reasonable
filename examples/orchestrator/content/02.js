@@ -40,7 +40,7 @@
     },
     steps: [
       { show: 'chan accept e_in g1 g2 x1 x2 o1 o2 v1 msg',
-        cap: 'Chapter 1 called it “Accept”. Here is what is really inside, top to bottom as the code runs. It opens with two cheap refusals: scheduled work whose destination is a <b>closed task</b>, and a trigger for an <b>agent that does not exist</b>. Both return without telling anyone.',
+        cap: 'Chapter 1 called it “Accept”. Here is what is really inside, in code order. It opens with two cheap refusals: scheduled work whose destination is a <b>closed task</b>, and a trigger for an <b>agent that does not exist</b>. Both return without telling anyone.',
         r: [O + '389-395', O + '559-564', O + '76-83'] },
       { show: 'g3 x3 o3 v2 v3 a1', set: { msg: { at: 'a1' } },
         cap: 'Third refusal: <b>no owner, no session</b>. The user id comes from the trigger metadata or from the <code>:u{N}:</code> segment of the session key; if neither gives one, nothing is created. Otherwise the session row is found or created, before any path that may return early.',
@@ -61,7 +61,7 @@
         cap: 'A live voice call can <b>hold</b> the conversation. The trigger then waits right here, outside the queue, until hang-up. The single exception is the call’s own hand-off turn, recognised by its call id. Chapter 3 shows why the wait sits before the queue.',
         r: [O + '465-472', Q + '104-108'] },
       { show: 'g7 v8 rst o7 v9 a3 queue o8', set: { msg: { at: 'a3', st: '' } },
-        cap: 'Last fork. A <b>reset</b> never reaches a model: it kills the running subprocess to preempt the current turn, then queues the session rotation. Everything else is handed to the session queue. Count the exits: five places where a trigger stops before any model is involved, and only one of them tells the user.',
+        cap: 'Last fork. A <b>reset</b> never reaches a model: it kills the running subprocess to preempt the current turn, then queues the session rotation. Everything else goes to the session queue. Five exits before any model is involved, and only one tells the user.',
         r: [O + '474-507'] },
     ],
   });

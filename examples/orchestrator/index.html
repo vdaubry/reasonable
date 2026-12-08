@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Yapa-AI orchestrator — the walkthrough</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <header id="top">
+    <div id="title">Yapa-AI orchestrator <span>· the walkthrough</span></div>
+    <nav id="rail"></nav>
+    <button id="helpbtn" title="Keys (?)">?</button>
+  </header>
+  <div id="fig">
+    <svg id="edges" viewBox="0 0 1600 664">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 0.8 L9.5 5 L0 9.2 Z" fill="context-stroke"/></marker>
+      </defs>
+      <g id="elayer"></g>
+    </svg>
+    <div id="nodes"></div>
+    <svg id="fx" viewBox="0 0 1600 664"></svg>
+  </div>
+  <footer id="cap">
+    <div id="capmeta"></div>
+    <div id="captext"></div>
+    <div id="keys"><kbd>Space</kbd> <kbd>→</kbd> next &nbsp; <kbd>←</kbd> back &nbsp; <kbd>?</kbd> keys</div>
+  </footer>
+  <div id="help"><div>
+    <h2>Keys</h2>
+    <table>
+      <tr><td><kbd>Space</kbd> <kbd>→</kbd></td><td>next step</td></tr>
+      <tr><td><kbd>←</kbd></td><td>previous step (state rewinds)</td></tr>
+      <tr><td><kbd>↓</kbd> <kbd>↑</kbd></td><td>next / previous chapter</td></tr>
+      <tr><td><kbd>R</kbd></td><td>replay the motion of this step</td></tr>
+    </table>
+    <div style="all:unset;display:block;margin-top:8px;font-size:13px;color:#6e7480">Every step has its own URL (<code>#chapter.step</code>). Source: commit <code>bfe3227</code>.</div>
+  </div></div>
+</div>
+<script src="helpers.js"></script>
+<script src="content/00.js"></script>
+<script src="content/01.js"></script>
+<script src="content/02.js"></script>
+<script src="content/03.js"></script>
+<script src="content/04.js"></script>
+<script src="content/05.js"></script>
+<script src="content/06.js"></script>
+<script src="content/07.js"></script>
+<script src="content/08.js"></script>
+<script src="content/09.js"></script>
+<script src="content/10.js"></script>
+<script src="content/11.js"></script>
+<script src="engine.js"></script>
+</body>
+</html>

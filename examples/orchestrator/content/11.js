@@ -1,7 +1,7 @@
 /* Chapter 11 — the whole picture. Chapter 1's drawing returns; everything met since is put back on it. */
 (() => {
   const { box, ext, mod, store, solid, code, tok, E, O, Q, SP, TF, TO, CR, TP, TR, SD, CO, NG } = window.H;
-  const badge = (l, at, dy, d) => tok(l, at, { dy, st: 'ghost', d });
+  const badge = (l, at, dy, href) => tok(l, at, { dy, st: 'ghost', href });
   window.H.add({
     id: 'c11', title: 'The whole picture', short: 'Whole picture',
     nodes: {
@@ -19,12 +19,12 @@
       sched: ext(24, 44, 216, 60, 'Scheduler', 'skills, reminders, jobs'),
       ev: ext(24, 118, 216, 60, 'Results and events', 'finished jobs · widgets'),
       boot: ext(640, 2, 170, 48, 'Boot recovery', ''),
-      b2: tok('ch 2 · seven guards', 'accept', { dy: 66, dx: 104, st: 'ghost' }),
-      b3: badge('ch 3 · slot, call hold', 'queue', 98, 'r3'),
-      b6: badge('ch 6, 7 · ladder, fast path', 'resolve', 66, 'r6'),
-      b5: badge('ch 5 · envelope', 'enrich', 96, 'r5'),
-      b5b: badge('ch 5 · buffer, gate', 'stream', -62, 'r5'),
-      b8: badge('ch 8 · seven exits', 'final', -62, 'r8'),
+      b2: tok('ch 2 · seven guards', 'accept', { dy: 66, dx: 104, st: 'ghost', href: '#2.1' }),
+      b3: badge('ch 3 · slot, call hold', 'queue', 98, '#3.1'),
+      b6: badge('ch 6, 7 · ladder, fast path', 'resolve', 66, '#6.1'),
+      b5: badge('ch 5 · envelope', 'enrich', 96, '#5.1'),
+      b5b: badge('ch 5 · buffer, gate', 'stream', -62, '#5.1'),
+      b8: badge('ch 8 · seven exits', 'final', -62, '#8.1'),
       scan: mod(1300, 476, 270, 56, 'Idle scanner', 'context drop, summary · ch 10'),
       shut: mod(1300, 548, 270, 56, 'Shutdown, then boot', 'drain, then recovery · ch 9'),
       rules: code(24, 404, 272, 132, '1  disk before model\n2  one turn per conversation\n3  hold output until judged\n4  always reach the finalizer\n5  never replay a side effect', ''),
@@ -54,16 +54,19 @@
         r: [O + '378-387'] },
       { show: 'sched ev boot w1 w2 w3', focus: 'sched ev boot w1 w2 w3 accept queue',
         fx: [['pulse', 'w1'], ['pulse', 'w2', { delay: 250 }], ['pulse', 'w3', { delay: 500 }]],
-        cap: '<b>Who else comes in.</b> Scheduled work, finished jobs, widget and agent events all enter by the same door as a typed message, <code>handle()</code>, as the same <code>Trigger</code> shape. One thing does not: the turns that boot rebuilds from markers go straight into the queue, because they were accepted once already.',
+        cap: '<b>Who else comes in.</b> Scheduled work, finished jobs, widget and agent events all enter through <code>handle()</code>, like a typed message, in the same <code>Trigger</code> shape. One thing does not: the turns boot rebuilds from markers go straight into the queue, since they were already accepted.',
         r: [O + '366-376', TP + '72-90', O + '1011-1021'] },
-      { show: 'b2 b3 b6 b5 b5b b8', focus: 'b2 b3 b6 b5 b5b b8 accept queue resolve enrich stream final',
-        cap: '<b>What each module really does.</b> Accept is seven guards and a write. The queue is a promise chain plus one durable slot plus a call hold. The resolver is a four-rung ladder, and for glasses a router in front of it. The preprocessor wraps untyped input; the stream processor holds its output until a gate has judged it; and the finalizer is one of seven exits.',
-        r: [O + '388-506', Q + '129-138', CR + '113-118', SP + '304-330', TO + '1-13'] },
+      { show: 'b2 b3 b6', focus: 'b2 b3 b6 accept queue resolve',
+        cap: '<b>What each module really does.</b> Accept is seven guards and a write. The queue is a promise chain plus one durable slot plus a call hold. The resolver is a four-rung ladder, and for glasses a router in front of it.',
+        r: [O + '388-506', Q + '129-138', CR + '113-118'] },
+      { show: 'b5 b5b b8', focus: 'b5 b5b b8 enrich stream final',
+        cap: 'The preprocessor wraps untyped input; the stream processor holds its output until a gate has judged it; and the finalizer is one of seven exits.',
+        r: [TP + '100-113', SP + '304-330', TO + '1-13'] },
       { show: 'scan shut w4 w5', focus: 'scan shut w4 w5 db',
-        cap: '<b>What acts between turns.</b> The idle scanner closes sessions that have gone quiet and rewrites what they will restart from. The shutdown drains the queue, and what it cannot drain it leaves as rows for the next boot. The scanner never touches a busy conversation; the shutdown waits a minute for one, then kills it and keeps its marker.',
+        cap: '<b>What acts between turns.</b> The idle scanner closes quiet sessions and rewrites what they restart from. The shutdown drains the queue and leaves the rest as rows for the next boot. The scanner never touches a busy conversation; the shutdown gives it a minute.',
         r: [CO + '372-375', SD + '124-139', Q + '208-240'] },
       { show: 'rules', all: true,
-        cap: 'Five rules account for most of the code you have seen: the message is on disk before a model hears of it; a conversation runs one turn at a time; output nobody asked for is held until judged; every turn reaches its finalizer; and nothing with side effects is ever run twice. Click any box, badge or arrow for its code, or jump back with the chapter rail.',
+        cap: 'Five rules explain most of this code: the message is on disk before a model hears of it; a conversation runs one turn at a time; output nobody asked for is held until judged; every turn reaches its finalizer; and no side effect runs twice.',
         r: [O + '422-441', Q + '129-138', SP + '304-330', O + '516-524', TO + '178-184'] },
     ],
   });

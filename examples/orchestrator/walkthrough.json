@@ -1,0 +1,4027 @@
+{
+ "title": "Yapa-AI orchestrator",
+ "subtitle": "the walkthrough",
+ "commit": "bfe3227",
+ "chapters": [
+  {
+   "id": "c1",
+   "title": "One message, end to end",
+   "elements": {
+    "browser": {
+     "kind": "ext",
+     "label": "Browser",
+     "sub": "web app"
+    },
+    "orch": {
+     "kind": "solid",
+     "label": "Orchestrator",
+     "sub": "whether · when · with what · where to"
+    },
+    "adapter": {
+     "kind": "ext",
+     "label": "A model",
+     "sub": "somewhere else"
+    },
+    "chan": {
+     "kind": "box",
+     "label": "API channel",
+     "sub": "WebSocket"
+    },
+    "accept": {
+     "kind": "mod",
+     "label": "Accept",
+     "sub": "session, receipt"
+    },
+    "db": {
+     "kind": "store",
+     "label": "SQLite",
+     "sub": "messages · markers"
+    },
+    "queue": {
+     "kind": "mod",
+     "label": "Session queue",
+     "sub": "one turn at a time"
+    },
+    "resolve": {
+     "kind": "mod",
+     "label": "Context resolver",
+     "sub": "model, prompt, tools"
+    },
+    "enrich": {
+     "kind": "mod",
+     "label": "Preprocessor",
+     "sub": "clock · recall"
+    },
+    "stream": {
+     "kind": "mod",
+     "label": "Stream processor",
+     "sub": "consume · route"
+    },
+    "final": {
+     "kind": "mod",
+     "label": "Turn finalizer",
+     "sub": "side effects"
+    },
+    "msg": {
+     "kind": "tok",
+     "label": "\"hello\""
+    },
+    "rcpt": {
+     "kind": "tok",
+     "label": "receipt"
+    },
+    "reply": {
+     "kind": "tok",
+     "label": "result"
+    },
+    "e_in": {
+     "kind": "edge",
+     "label": "frame",
+     "from": "browser.r.30",
+     "to": "chan.l.30"
+    },
+    "e_trig": {
+     "kind": "edge",
+     "label": "onTrigger(trigger)",
+     "from": "chan.r.30",
+     "to": "orch.l.37"
+    },
+    "e_rcpt": {
+     "kind": "edge",
+     "label": "write first",
+     "from": "accept.b",
+     "to": "db.t.38"
+    },
+    "e_q": {
+     "kind": "edge",
+     "label": "",
+     "from": "accept.r",
+     "to": "queue.l"
+    },
+    "e_res": {
+     "kind": "edge",
+     "label": "handleLLM()",
+     "from": "queue.r",
+     "to": "resolve.l"
+    },
+    "e_enr": {
+     "kind": "edge",
+     "label": "",
+     "from": "resolve.r",
+     "to": "enrich.l"
+    },
+    "e_run": {
+     "kind": "edge",
+     "label": "adapter.run(trigger, context)",
+     "from": "enrich.r",
+     "to": "adapter.t"
+    },
+    "e_out": {
+     "kind": "edge",
+     "label": "AgentOutput…",
+     "from": "adapter.b",
+     "to": "stream.r"
+    },
+    "e_back": {
+     "kind": "edge",
+     "label": "channel.send(sessionKey, output)",
+     "from": "stream.b",
+     "to": "chan.b"
+    },
+    "e_reply": {
+     "kind": "edge",
+     "label": "chunks",
+     "from": "chan.l.72",
+     "to": "browser.r.72"
+    },
+    "e_fin": {
+     "kind": "edge",
+     "label": "result",
+     "from": "stream.l",
+     "to": "final.r"
+    },
+    "e_persist": {
+     "kind": "edge",
+     "label": "close marker",
+     "from": "final.l",
+     "to": "db.r"
+    }
+   },
+   "steps": [
+    {
+     "id": "1.1",
+     "caption": "Someone types a message; a reply has to come back. Between the two sits one class, the Orchestrator. It does no thinking of its own: it decides whether a turn may start, when, with what context, and where the output goes.",
+     "show": [
+      "browser",
+      "orch",
+      "adapter",
+      "msg"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:1-3",
+      "src/core/orchestrator.ts:378-387"
+     ]
+    },
+    {
+     "id": "1.2",
+     "caption": "The orchestrator never sees a socket. A channel turns the inbound frame into a Trigger (type, sessionKey, payload, replyTo) and calls handle(). Every other way in produces the same shape, which is why one entry point is enough.",
+     "show": [
+      "chan",
+      "e_in",
+      "e_trig"
+     ],
+     "change": [
+      "msg",
+      "orch"
+     ],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/channels/api-channel.ts:74-94",
+      "src/core/orchestrator.ts:366-376",
+      "src/contracts/trigger.ts:69-82"
+     ]
+    },
+    {
+     "id": "1.3",
+     "caption": "Open the box. The first thing handle() does has nothing to do with a model: it finds or creates the session row, then writes the raw message to SQLite. From here on a crash cannot lose what the user typed.",
+     "show": [
+      "accept",
+      "db",
+      "e_rcpt",
+      "rcpt"
+     ],
+     "change": [
+      "orch",
+      "msg",
+      "rcpt",
+      "e_trig"
+     ],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:397-420",
+      "src/core/orchestrator.ts:422-441",
+      "src/db/turn-recovery.ts:136-197"
+     ]
+    },
+    {
+     "id": "1.4",
+     "caption": "Next: when. A conversation runs one turn at a time, so the turn is appended to a promise chain keyed by sessionKey. Right now the chain is empty and it starts at once; chapter 3 is about what happens when it is not.",
+     "show": [
+      "queue",
+      "e_q"
+     ],
+     "change": [
+      "msg",
+      "rcpt",
+      "queue"
+     ],
+     "hide": [],
+     "focus": [
+      "accept"
+     ],
+     "refs": [
+      "src/core/orchestrator.ts:504-506",
+      "src/core/orchestrator.ts:509-526",
+      "src/core/session-work-queue.ts:129-138"
+     ]
+    },
+    {
+     "id": "1.5",
+     "caption": "Inside the queue slot, handleLLM() prepares the run. The context resolver answers “with what”: model → adapter, system prompt, tools, hooks. The preprocessor then rewrites the payload itself: a clock line, recalled memories.",
+     "show": [
+      "resolve",
+      "enrich",
+      "e_res",
+      "e_enr"
+     ],
+     "change": [
+      "msg",
+      "queue"
+     ],
+     "hide": [
+      "rcpt"
+     ],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:732-735",
+      "src/core/orchestrator.ts:763-765",
+      "src/core/context-resolver.ts:113-118",
+      "src/core/trigger-preprocessor.ts:72-90"
+     ]
+    },
+    {
+     "id": "1.6",
+     "caption": "Only now does a model get involved. adapter.run(trigger, context) is an async generator; the orchestrator knows three implementations of that interface and nothing about what happens behind it.",
+     "show": [
+      "e_run"
+     ],
+     "change": [
+      "msg",
+      "adapter"
+     ],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/stream-processor.ts:207-208",
+      "src/types.ts:392-406",
+      "src/core/orchestrator.ts:788-800"
+     ]
+    },
+    {
+     "id": "1.7",
+     "caption": "The stream processor pulls outputs from the generator. For a typed message every text chunk is routed straight to the channel named in replyTo, then to the other channels: the user reads the answer while it is being written.",
+     "show": [
+      "stream",
+      "e_out",
+      "e_back",
+      "e_reply"
+     ],
+     "change": [
+      "stream"
+     ],
+     "hide": [
+      "msg"
+     ],
+     "focus": [
+      "adapter",
+      "chan",
+      "browser"
+     ],
+     "refs": [
+      "src/core/stream-processor.ts:439-449",
+      "src/core/stream-processor.ts:474-484",
+      "src/channels/api-channel.ts:141-143"
+     ]
+    },
+    {
+     "id": "1.8",
+     "caption": "The last output is a result. The finalizer runs the side effects of a completed turn; then the restart marker is deleted, typing goes off, and the queue slot frees. The turn is over.",
+     "show": [
+      "final",
+      "e_fin",
+      "e_persist",
+      "reply"
+     ],
+     "change": [
+      "reply",
+      "adapter",
+      "stream",
+      "queue"
+     ],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:836-837",
+      "src/core/orchestrator.ts:841-854",
+      "src/core/orchestrator.ts:519-524"
+     ]
+    },
+    {
+     "id": "1.9",
+     "caption": "Five moves: accept → serialize → resolve → stream → finalize. That is the whole happy path. Each chapter that follows adds one real complication to one of these moves, on this same picture.",
+     "show": [],
+     "change": [
+      "accept",
+      "queue",
+      "resolve",
+      "stream",
+      "final"
+     ],
+     "hide": [
+      "reply"
+     ],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:389-507",
+      "src/core/orchestrator.ts:680-858"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c2",
+   "title": "The front door: what handle() refuses and records",
+   "elements": {
+    "chan": {
+     "kind": "box",
+     "label": "Channel",
+     "sub": "or the scheduler, or a collaborator"
+    },
+    "accept": {
+     "kind": "lane",
+     "label": "handleTrigger(trigger) · in code order"
+    },
+    "g1": {
+     "kind": "guard",
+     "label": "scheduled work for a closed task?"
+    },
+    "g2": {
+     "kind": "guard",
+     "label": "agent exists?"
+    },
+    "g3": {
+     "kind": "guard",
+     "label": "owning user resolvable?"
+    },
+    "a1": {
+     "kind": "mod",
+     "label": "sessionManager.findOrCreate(sessionKey, …)"
+    },
+    "g4": {
+     "kind": "guard",
+     "label": "interactive message, not yet persisted?"
+    },
+    "a2": {
+     "kind": "mod",
+     "label": "the user replied: settle call contact, task guard"
+    },
+    "g5": {
+     "kind": "guard",
+     "label": "interactive, and the process is draining?"
+    },
+    "g6": {
+     "kind": "guard",
+     "label": "a live call holds this conversation?"
+    },
+    "g7": {
+     "kind": "guard",
+     "label": "metadata.isReset?"
+    },
+    "a3": {
+     "kind": "mod",
+     "label": "enqueueLlmTurn(trigger, agent)"
+    },
+    "x1": {
+     "kind": "exit",
+     "label": "return"
+    },
+    "x2": {
+     "kind": "exit",
+     "label": "return · warn"
+    },
+    "x3": {
+     "kind": "exit",
+     "label": "return · error log · no session"
+    },
+    "rc": {
+     "kind": "mod",
+     "label": "beginInteractiveTrigger()"
+    },
+    "db": {
+     "kind": "store",
+     "label": "SQLite",
+     "sub": "message + marker"
+    },
+    "x4": {
+     "kind": "exit",
+     "label": "“could not be saved” · no model call"
+    },
+    "x5": {
+     "kind": "exit",
+     "label": "return · already durable"
+    },
+    "hold": {
+     "kind": "state",
+     "label": "await call.ended"
+    },
+    "rst": {
+     "kind": "mod",
+     "label": "preempt, then queue executeReset()"
+    },
+    "queue": {
+     "kind": "mod",
+     "label": "Session queue"
+    },
+    "msg": {
+     "kind": "tok",
+     "label": "Trigger"
+    },
+    "e_in": {
+     "kind": "edge",
+     "label": "",
+     "from": "chan.r",
+     "to": "accept.l.50"
+    },
+    "v1": {
+     "kind": "edge",
+     "label": "",
+     "from": "g1.b",
+     "to": "g2.t"
+    },
+    "v2": {
+     "kind": "edge",
+     "label": "",
+     "from": "g2.b",
+     "to": "g3.t"
+    },
+    "v3": {
+     "kind": "edge",
+     "label": "",
+     "from": "g3.b",
+     "to": "a1.t"
+    },
+    "v4": {
+     "kind": "edge",
+     "label": "",
+     "from": "a1.b",
+     "to": "g4.t"
+    },
+    "v5": {
+     "kind": "edge",
+     "label": "",
+     "from": "g4.b",
+     "to": "a2.t"
+    },
+    "v6": {
+     "kind": "edge",
+     "label": "",
+     "from": "a2.b",
+     "to": "g5.t"
+    },
+    "v7": {
+     "kind": "edge",
+     "label": "",
+     "from": "g5.b",
+     "to": "g6.t"
+    },
+    "v8": {
+     "kind": "edge",
+     "label": "",
+     "from": "g6.b",
+     "to": "g7.t"
+    },
+    "v9": {
+     "kind": "edge",
+     "label": "",
+     "from": "g7.b",
+     "to": "a3.t"
+    },
+    "o1": {
+     "kind": "edge",
+     "label": "yes",
+     "from": "g1.r",
+     "to": "x1.l"
+    },
+    "o2": {
+     "kind": "edge",
+     "label": "no",
+     "from": "g2.r",
+     "to": "x2.l"
+    },
+    "o3": {
+     "kind": "edge",
+     "label": "no",
+     "from": "g3.r",
+     "to": "x3.l"
+    },
+    "o4": {
+     "kind": "edge",
+     "label": "yes",
+     "from": "g4.r",
+     "to": "rc.l"
+    },
+    "o4b": {
+     "kind": "edge",
+     "label": "one tx",
+     "from": "rc.r",
+     "to": "db.l"
+    },
+    "o4c": {
+     "kind": "edge",
+     "label": "throws",
+     "from": "rc.b",
+     "to": "x4.l"
+    },
+    "o5": {
+     "kind": "edge",
+     "label": "yes",
+     "from": "g5.r",
+     "to": "x5.l"
+    },
+    "o6": {
+     "kind": "edge",
+     "label": "yes",
+     "from": "g6.r",
+     "to": "hold.l"
+    },
+    "o7": {
+     "kind": "edge",
+     "label": "yes",
+     "from": "g7.r",
+     "to": "rst.l"
+    },
+    "o8": {
+     "kind": "edge",
+     "label": "",
+     "from": "a3.r",
+     "to": "queue.l"
+    }
+   },
+   "steps": [
+    {
+     "id": "2.1",
+     "caption": "Chapter 1 called it “Accept”. Here is what is really inside, in code order. It opens with two cheap refusals: scheduled work whose destination is a closed task, and a trigger for an agent that does not exist. Both return without telling anyone.",
+     "show": [
+      "chan",
+      "accept",
+      "e_in",
+      "g1",
+      "g2",
+      "x1",
+      "x2",
+      "o1",
+      "o2",
+      "v1",
+      "msg"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:389-395",
+      "src/core/orchestrator.ts:559-564",
+      "src/core/orchestrator.ts:76-83"
+     ]
+    },
+    {
+     "id": "2.2",
+     "caption": "Third refusal: no owner, no session. The user id comes from the trigger metadata or from the :u{N}: segment of the session key; if neither gives one, nothing is created. Otherwise the session row is found or created, before any path that may return early.",
+     "show": [
+      "g3",
+      "x3",
+      "o3",
+      "v2",
+      "v3",
+      "a1"
+     ],
+     "change": [
+      "msg"
+     ],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:397-420",
+      "src/types.ts:45-60"
+     ]
+    },
+    {
+     "id": "2.3",
+     "caption": "“Interactive” has a precise meaning here: a user_message that is not a reset and not in an isolated session. Those, and only those, get the durable receipt from chapter 1: the raw text and a restart marker, written in one transaction.",
+     "show": [
+      "g4",
+      "v4",
+      "o4",
+      "rc",
+      "o4b",
+      "db"
+     ],
+     "change": [
+      "msg"
+     ],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:422-433",
+      "src/db/turn-recovery.ts:136-197",
+      "src/types.ts:36-40"
+     ]
+    },
+    {
+     "id": "2.4",
+     "caption": "If that write throws, the turn stops here. This is the only refusal the user is told about: an error output is routed back saying the message could not be saved. The model is never called on a message that is not on disk.",
+     "show": [
+      "x4",
+      "o4c"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [
+      "rc",
+      "g4"
+     ],
+     "refs": [
+      "src/core/orchestrator.ts:425-441"
+     ]
+    },
+    {
+     "id": "2.5",
+     "caption": "Only now does the message count as “the user replied”: a pending phone-call contact for this conversation is settled and a task’s auto-continue guard starts counting afresh. The order matters: a failed receipt must leave the original question open.",
+     "show": [
+      "a2",
+      "v5"
+     ],
+     "change": [
+      "msg"
+     ],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:443-450"
+     ]
+    },
+    {
+     "id": "2.6",
+     "caption": "During a graceful shutdown the queue is stopping. An interactive message that arrives then is already safe in SQLite, so handle() just returns: nothing starts, nothing is lost. Boot recovery will dispatch it (chapter 9).",
+     "show": [
+      "g5",
+      "v6",
+      "x5",
+      "o5"
+     ],
+     "change": [
+      "msg"
+     ],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:461-463",
+      "src/core/session-work-queue.ts:57-58"
+     ]
+    },
+    {
+     "id": "2.7",
+     "caption": "A live voice call can hold the conversation. The trigger then waits right here, outside the queue, until hang-up. The single exception is the call’s own hand-off turn, recognised by its call id. Chapter 3 shows why the wait sits before the queue.",
+     "show": [
+      "g6",
+      "v7",
+      "hold",
+      "o6"
+     ],
+     "change": [
+      "msg"
+     ],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:465-472",
+      "src/core/session-work-queue.ts:104-108"
+     ]
+    },
+    {
+     "id": "2.8",
+     "caption": "Last fork. A reset never reaches a model: it kills the running subprocess to preempt the current turn, then queues the session rotation. Everything else goes to the session queue. Five exits before any model is involved, and only one tells the user.",
+     "show": [
+      "g7",
+      "v8",
+      "rst",
+      "o7",
+      "v9",
+      "a3",
+      "queue",
+      "o8"
+     ],
+     "change": [
+      "msg"
+     ],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:474-507"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c3",
+   "title": "One turn per conversation",
+   "elements": {
+    "chan": {
+     "kind": "box",
+     "label": "Channel"
+    },
+    "queue": {
+     "kind": "lane",
+     "label": "queues.get(\"agent:u1:default\") · one promise chain per session key"
+    },
+    "s1": {
+     "kind": "slot",
+     "label": "turn A",
+     "sub": "typed message"
+    },
+    "s2": {
+     "kind": "slot",
+     "label": "turn B",
+     "sub": "same conversation, another tab"
+    },
+    "s3": {
+     "kind": "slot",
+     "label": "turn C",
+     "sub": "promoted from the slot"
+    },
+    "s4": {
+     "kind": "slot",
+     "label": "background output",
+     "sub": "enqueueBackground()"
+    },
+    "adapter": {
+     "kind": "ext",
+     "label": "Adapter",
+     "sub": "woke itself"
+    },
+    "L2": {
+     "kind": "lane",
+     "label": "queues.get(\"agent:u1:task-42\") · another conversation"
+    },
+    "t1": {
+     "kind": "slot",
+     "label": "turn",
+     "sub": "task heartbeat"
+    },
+    "t2": {
+     "kind": "slot",
+     "label": "executeReset()"
+    },
+    "t3": {
+     "kind": "slot",
+     "label": "next message",
+     "sub": "binds to the new session id"
+    },
+    "composer": {
+     "kind": "ext",
+     "label": "Composer",
+     "sub": "Send becomes Queue while generating"
+    },
+    "qrow": {
+     "kind": "store",
+     "label": "queued_messages",
+     "sub": "PK session_key: one row"
+    },
+    "drain": {
+     "kind": "state",
+     "label": "requestQueueDrain()",
+     "sub": "claim, then dispatch"
+    },
+    "call": {
+     "kind": "state",
+     "label": "live call reservation",
+     "sub": "reserveCall(key, callId)"
+    },
+    "busy": {
+     "kind": "code",
+     "label": "isConversationBusy(key) = callReservations.has(key) || queues.has(key) || adapter.isSessionActive(key) || !!getQueuedMessage(key)"
+    },
+    "tB": {
+     "kind": "tok",
+     "label": "B"
+    },
+    "tC": {
+     "kind": "tok",
+     "label": "queued text"
+    },
+    "tD": {
+     "kind": "tok",
+     "label": "reminder · waits"
+    },
+    "e_a": {
+     "kind": "edge",
+     "label": "enqueue()",
+     "from": "chan.r",
+     "to": "s1.l"
+    },
+    "c12": {
+     "kind": "edge",
+     "label": ".then",
+     "from": "s1.r",
+     "to": "s2.l"
+    },
+    "c23": {
+     "kind": "edge",
+     "label": "",
+     "from": "s2.r",
+     "to": "s3.l"
+    },
+    "c34": {
+     "kind": "edge",
+     "label": "",
+     "from": "s3.r",
+     "to": "s4.l"
+    },
+    "e_bg": {
+     "kind": "edge",
+     "label": "",
+     "from": "adapter.l",
+     "to": "s4.r"
+    },
+    "e_q": {
+     "kind": "edge",
+     "label": "POST",
+     "from": "composer.r",
+     "to": "qrow.l"
+    },
+    "e_dr": {
+     "kind": "edge",
+     "label": "claim",
+     "from": "drain.l",
+     "to": "qrow.r"
+    },
+    "e_tail": {
+     "kind": "edge",
+     "label": "once the tail settles",
+     "from": "s2.b",
+     "to": "drain.t"
+    },
+    "e_disp": {
+     "kind": "edge",
+     "label": "dispatch → handle()",
+     "from": "drain.r",
+     "to": "s3.b"
+    },
+    "e_hold": {
+     "kind": "edge",
+     "label": "holds",
+     "from": "call.t",
+     "to": "queue.b.86"
+    },
+    "r12": {
+     "kind": "edge",
+     "label": "",
+     "from": "t1.r",
+     "to": "t2.l"
+    },
+    "r23": {
+     "kind": "edge",
+     "label": "",
+     "from": "t2.r",
+     "to": "t3.l"
+    }
+   },
+   "steps": [
+    {
+     "id": "3.1",
+     "caption": "Chapter 1’s “session queue” is not a queue with a worker. It is a promise chain per session key: take the current tail, chain the new work with .then, store the result as the new tail. One Map entry per conversation, no lock, no polling.",
+     "show": [
+      "chan",
+      "queue",
+      "s1",
+      "e_a"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/session-work-queue.ts:47-49",
+      "src/core/session-work-queue.ts:128-138",
+      "src/core/session-work-queue.ts:117-126"
+     ]
+    },
+    {
+     "id": "3.2",
+     "caption": "A second trigger for the same conversation arrives while A runs: another tab, a scheduled skill, a job result. If it was typed it is already durable. It chains behind A and starts when A’s promise settles, even if A failed.",
+     "show": [
+      "s2",
+      "c12",
+      "tB"
+     ],
+     "change": [
+      "tB"
+     ],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:504-506",
+      "src/core/session-work-queue.ts:130-136"
+     ]
+    },
+    {
+     "id": "3.3",
+     "caption": "A trigger for a different conversation finds another key, another chain. So conversations run in parallel, while two turns of one conversation can never overlap. Everything downstream leans on that invariant: per-session state is kept without locks.",
+     "show": [
+      "L2",
+      "t1"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [
+      "s1"
+     ],
+     "refs": [
+      "src/core/session-work-queue.ts:48",
+      "src/core/session-work-queue.ts:129-131"
+     ]
+    },
+    {
+     "id": "3.4",
+     "caption": "The web composer adds a second, visible mechanism. While a reply is generating, Send becomes Queue, and the text goes to a different place: one row in queued_messages, whose primary key is the session key. One slot per conversation; a second attempt gets a 409.",
+     "show": [
+      "composer",
+      "qrow",
+      "e_q",
+      "tC"
+     ],
+     "change": [
+      "tC"
+     ],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/api/routes/messages.ts:64-83",
+      "src/db/queued-message-queries.ts:14-35",
+      "src/db/schema.ts:77-85"
+     ]
+    },
+    {
+     "id": "3.5",
+     "caption": "After every turn and every reset, handle() requests a drain. It is chained after the tail but deliberately not stored in the chain: dispatching a queued /reset re-enters handle(), which would wait on the very entry the drain occupies. A permanent deadlock.",
+     "show": [
+      "drain",
+      "e_tail",
+      "e_dr"
+     ],
+     "change": [
+      "s1",
+      "s2"
+     ],
+     "hide": [
+      "tB"
+     ],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:500-506",
+      "src/core/session-work-queue.ts:154-175"
+     ]
+    },
+    {
+     "id": "3.6",
+     "caption": "The drain claims the row atomically (queued → dispatching), the dispatcher writes the receipt under the row’s own id, and the text re-enters handle() as an ordinary trigger. Overlapping drains are harmless: only one claim can win.",
+     "show": [
+      "s3",
+      "c23",
+      "e_disp"
+     ],
+     "change": [
+      "s2",
+      "s3",
+      "tC",
+      "qrow"
+     ],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/session-work-queue.ts:182-204",
+      "src/db/queued-message-queries.ts:37-43",
+      "src/channels/api-channel.ts:112-129"
+     ]
+    },
+    {
+     "id": "3.7",
+     "caption": "Not all output belongs to a turn. When a helper the model left running finishes, the Claude CLI wakes itself and produces output nobody asked for. That background output is pushed through the same chain, so it can never interleave with a foreground turn.",
+     "show": [
+      "adapter",
+      "s4",
+      "c34",
+      "e_bg"
+     ],
+     "change": [
+      "s3",
+      "s4"
+     ],
+     "hide": [
+      "tC"
+     ],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:949-969",
+      "src/core/session-work-queue.ts:140-150",
+      "src/adapters/anthropic-consumer-loop.ts:193-207"
+     ]
+    },
+    {
+     "id": "3.8",
+     "caption": "A live voice call owns its conversation: reserveCall succeeds only if nothing is busy and the process is not stopping. While it holds, every other trigger waits in handle() before the queue, and the slot drain is suppressed. Likely reason: one voice per conversation.",
+     "show": [
+      "call",
+      "e_hold",
+      "tD"
+     ],
+     "change": [
+      "s4",
+      "queue"
+     ],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/session-work-queue.ts:88-94",
+      "src/core/orchestrator.ts:465-472",
+      "src/core/session-work-queue.ts:165-166"
+     ]
+    },
+    {
+     "id": "3.9",
+     "caption": "Hang-up resolves the promise every waiter is awaiting and requests a drain. A scheduled turn gets one more check inside its slot, beforeTurn(): a cron trigger is skipped while a call is ringing, connected, or just dropped and awaiting follow-up.",
+     "show": [],
+     "change": [
+      "call",
+      "queue",
+      "tD",
+      "s4"
+     ],
+     "hide": [],
+     "focus": [
+      "e_hold"
+     ],
+     "refs": [
+      "src/core/session-work-queue.ts:96-102",
+      "src/core/orchestrator.ts:516",
+      "src/live/conversation-call-coordinator.ts:85-99"
+     ]
+    },
+    {
+     "id": "3.10",
+     "caption": "A reset uses the chain differently: it kills the subprocess so the current turn ends, then queues the session-id rotation. A message accepted before it but run after has its receipt rebound to the new id, or it would be stranded in the old transcript.",
+     "show": [
+      "t2",
+      "t3",
+      "r12",
+      "r23"
+     ],
+     "change": [
+      "t1"
+     ],
+     "hide": [],
+     "focus": [
+      "L2"
+     ],
+     "refs": [
+      "src/core/orchestrator.ts:488-500",
+      "src/core/orchestrator.ts:566-596",
+      "src/core/orchestrator.ts:624-627"
+     ]
+    },
+    {
+     "id": "3.11",
+     "caption": "Four things can hold a conversation, and one predicate collects them. The scheduler’s booked turns, the idle consolidation scan, the call coordinator and the memory restart all ask it before touching a session. isTurnInProgress is the same test minus background tasks that outlive their turn.",
+     "show": [
+      "busy"
+     ],
+     "change": [],
+     "hide": [
+      "tD"
+     ],
+     "focus": [],
+     "refs": [
+      "src/core/session-work-queue.ts:70-86",
+      "src/core/orchestrator.ts:104-111",
+      "src/index.ts:722-736"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c4",
+   "title": "The turn, call by call",
+   "elements": {
+    "queue": {
+     "kind": "life",
+     "label": "handleLLM()",
+     "sub": "inside the queue slot"
+    },
+    "resolve": {
+     "kind": "life",
+     "label": "ContextResolver"
+    },
+    "enrich": {
+     "kind": "life",
+     "label": "Preprocessor"
+    },
+    "stream": {
+     "kind": "life",
+     "label": "StreamProcessor"
+    },
+    "adapter": {
+     "kind": "life",
+     "label": "LLM adapter"
+    },
+    "chan": {
+     "kind": "life",
+     "label": "Channels"
+    },
+    "final": {
+     "kind": "life",
+     "label": "TurnFinalizer"
+    },
+    "n_pay": {
+     "kind": "note",
+     "label": "trigger.payload is rewritten in place"
+    },
+    "n_abort": {
+     "kind": "note",
+     "label": "AbortController · job run"
+    },
+    "n_sid": {
+     "kind": "note",
+     "label": "updateSessionSdkId() if it changed"
+    },
+    "n_use": {
+     "kind": "note",
+     "label": "context gauge + token ledger → SQLite"
+    },
+    "n_fin": {
+     "kind": "note",
+     "label": "finally: controller removed · touchActivity · marker deleted · drain"
+    },
+    "m1": {
+     "kind": "edge",
+     "label": "resolve(trigger, agent, session, settings)",
+     "from": "queue",
+     "to": "resolve"
+    },
+    "m1r": {
+     "kind": "edge",
+     "label": "RunContext",
+     "from": "resolve",
+     "to": "queue"
+    },
+    "m2": {
+     "kind": "edge",
+     "label": "enrich(trigger, runContext)",
+     "from": "queue",
+     "to": "enrich"
+    },
+    "m3": {
+     "kind": "edge",
+     "label": "sendTyping(sessionKey, true)",
+     "from": "queue",
+     "to": "chan"
+    },
+    "m4": {
+     "kind": "edge",
+     "label": "process(trigger, adapter, context, session, signal)",
+     "from": "queue",
+     "to": "stream"
+    },
+    "m5": {
+     "kind": "edge",
+     "label": "for await … adapter.run()",
+     "from": "stream",
+     "to": "adapter"
+    },
+    "m6": {
+     "kind": "edge",
+     "label": "progress {sessionId}",
+     "from": "adapter",
+     "to": "stream"
+    },
+    "m7": {
+     "kind": "edge",
+     "label": "text chunk",
+     "from": "adapter",
+     "to": "stream"
+    },
+    "m8": {
+     "kind": "edge",
+     "label": "routeToChannels(text)",
+     "from": "stream",
+     "to": "chan"
+    },
+    "m9": {
+     "kind": "edge",
+     "label": "result {content, usage}",
+     "from": "adapter",
+     "to": "stream"
+    },
+    "m10": {
+     "kind": "edge",
+     "label": "getContextUsage()",
+     "from": "stream",
+     "to": "adapter"
+    },
+    "m11": {
+     "kind": "edge",
+     "label": "routeToChannels(result)",
+     "from": "stream",
+     "to": "chan"
+    },
+    "m12": {
+     "kind": "edge",
+     "label": "StreamResult {lastResult, wasNoop, partialText, aborted}",
+     "from": "stream",
+     "to": "queue"
+    },
+    "m13": {
+     "kind": "edge",
+     "label": "finalize(trigger, agent, streamResult, …)",
+     "from": "queue",
+     "to": "final"
+    },
+    "m14": {
+     "kind": "edge",
+     "label": "sendTyping(sessionKey, false)",
+     "from": "queue",
+     "to": "chan"
+    }
+   },
+   "steps": [
+    {
+     "id": "4.1",
+     "caption": "Same turn, new notation: time runs downward. We are inside one queue slot, in handleLLM(). First call: the resolver returns a RunContext, a plain value holding the adapter, the model and effort, the prompt, the tools and the hooks. Nothing has been sent anywhere yet.",
+     "show": [
+      "queue",
+      "resolve",
+      "enrich",
+      "m1",
+      "m1r"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:722-735",
+      "src/core/context-resolver.ts:41-60",
+      "src/core/context-resolver.ts:247-261"
+     ]
+    },
+    {
+     "id": "4.2",
+     "caption": "Second call: the preprocessor rewrites trigger.payload in place. Just before it, pending widget notices (things the UI did since the last turn) are prepended, so the envelope and the clock line wrap everything. The raw user text was saved aside first.",
+     "show": [
+      "m2",
+      "n_pay"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:740-765",
+      "src/core/trigger-preprocessor.ts:72-90"
+     ]
+    },
+    {
+     "id": "4.3",
+     "caption": "Before the model starts, three small things that later chapters depend on: typing goes on (typed messages only), an AbortController is registered under the session key (this is what Stop will find), and the job run this turn must settle is opened.",
+     "show": [
+      "chan",
+      "m3",
+      "n_abort"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:767-784",
+      "src/core/turn-outcomes.ts:70-85"
+     ]
+    },
+    {
+     "id": "4.4",
+     "caption": "Now the stream. process() wraps adapter.run() in a cancellable iterator: each next() is raced against the abort signal, so the processor stops consuming at once on cancel, whatever the adapter is doing. The adapter itself never sees the signal.",
+     "show": [
+      "stream",
+      "adapter",
+      "m4",
+      "m5"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:788-800",
+      "src/core/stream-processor.ts:86-101",
+      "src/core/stream-processor.ts:207-208"
+     ]
+    },
+    {
+     "id": "4.5",
+     "caption": "First thing back is usually a progress carrying a session id. The processor compares it with the session row and stores it if it changed. This id is Yapa’s canonical id for the transcript, not the provider’s own; chapter 10 shows why.",
+     "show": [
+      "m6",
+      "n_sid"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/stream-processor.ts:209-220",
+      "src/types.ts:449-468"
+     ]
+    },
+    {
+     "id": "4.6",
+     "caption": "Then text, chunk after chunk. Each one is appended to partialText and, for a typed message, routed immediately. The first chunk logs time-to-first-token. Keep partialText in mind: it is what a cancelled turn will still deliver.",
+     "show": [
+      "m7",
+      "m8"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/stream-processor.ts:241-256",
+      "src/core/stream-processor.ts:439-449"
+     ]
+    },
+    {
+     "id": "4.7",
+     "caption": "The generator ends on a result. If its text is empty because the model stopped on a tool call, the streamed text is used instead. Then the processor asks the adapter for the real context size and overwrites the result’s usage with it.",
+     "show": [
+      "m9",
+      "m10",
+      "n_use"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/stream-processor.ts:259-264",
+      "src/core/stream-processor.ts:423-436",
+      "src/core/stream-processor.ts:565-586"
+     ]
+    },
+    {
+     "id": "4.8",
+     "caption": "The result gets a fresh messageId, fires onResult (that is the push notification), bumps activity and the unread count, and is routed. The processor returns a StreamResult: the orchestrator, not the processor, decides what the outcome means.",
+     "show": [
+      "m11",
+      "m12"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/stream-processor.ts:399-415",
+      "src/core/stream-processor.ts:470",
+      "src/core/orchestrator.ts:801-806"
+     ]
+    },
+    {
+     "id": "4.9",
+     "caption": "Neither aborted nor killed: finalize() runs the success side effects. Then the finally blocks unwind in order: controller removed, typing off, activity touched, ask_user policy cleared, restart marker deleted, queued slot drained. A turn always passes through here, whatever happened above.",
+     "show": [
+      "final",
+      "m13",
+      "m14",
+      "n_fin"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:814-837",
+      "src/core/orchestrator.ts:841-857",
+      "src/core/orchestrator.ts:519-524"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c5",
+   "title": "Not everything is typed",
+   "elements": {
+    "sched": {
+     "kind": "ext",
+     "label": "Scheduler",
+     "sub": "skill · reminder · job task heartbeat"
+    },
+    "finj": {
+     "kind": "ext",
+     "label": "A finished job",
+     "sub": "its result or error"
+    },
+    "widget": {
+     "kind": "ext",
+     "label": "An event",
+     "sub": "widget · agent event"
+    },
+    "enrich": {
+     "kind": "mod",
+     "label": "Preprocessor",
+     "sub": "internal-trigger envelope"
+    },
+    "adapter": {
+     "kind": "ext",
+     "label": "LLM adapter",
+     "sub": "runs the turn"
+    },
+    "buf": {
+     "kind": "store",
+     "label": "turn buffer",
+     "sub": "transcript rows, held"
+    },
+    "db": {
+     "kind": "store",
+     "label": "SQLite",
+     "sub": "messages"
+    },
+    "xdisc": {
+     "kind": "exit",
+     "label": "discarded",
+     "sub": "no row · no bubble"
+    },
+    "stream": {
+     "kind": "lane",
+     "label": "StreamProcessor · on the final result"
+    },
+    "d1": {
+     "kind": "guard",
+     "label": "a failure notice?"
+    },
+    "d2": {
+     "kind": "guard",
+     "label": "a widget with rows, or a question?"
+    },
+    "d3": {
+     "kind": "guard",
+     "label": "explicit silence?"
+    },
+    "d4": {
+     "kind": "guard",
+     "label": "a scheduled skill?"
+    },
+    "judge": {
+     "kind": "box",
+     "label": "Necessity judge",
+     "sub": "over 300 chars: deliver, no call up to 300: one model call, answer yes or no empty: drop · unsure: deliver"
+    },
+    "deliver": {
+     "kind": "state",
+     "label": "deliver"
+    },
+    "drop": {
+     "kind": "state",
+     "label": "drop"
+    },
+    "del2": {
+     "kind": "state",
+     "label": "deliver"
+    },
+    "del3": {
+     "kind": "state",
+     "label": "deliver"
+    },
+    "drop2": {
+     "kind": "state",
+     "label": "drop"
+    },
+    "chan": {
+     "kind": "box",
+     "label": "Channels",
+     "sub": "and push"
+    },
+    "final": {
+     "kind": "mod",
+     "label": "TurnFinalizer",
+     "sub": "report_to: gate, then write"
+    },
+    "t1": {
+     "kind": "tok",
+     "label": "cron · skill"
+    },
+    "t2": {
+     "kind": "tok",
+     "label": "cron · job_result"
+    },
+    "t3": {
+     "kind": "tok",
+     "label": "agent_event"
+    },
+    "e1": {
+     "kind": "edge",
+     "label": "",
+     "from": "sched.r",
+     "to": "enrich.l.25"
+    },
+    "e2": {
+     "kind": "edge",
+     "label": "handle()",
+     "from": "finj.r",
+     "to": "enrich.l"
+    },
+    "e3": {
+     "kind": "edge",
+     "label": "",
+     "from": "widget.r",
+     "to": "enrich.l.75"
+    },
+    "e4": {
+     "kind": "edge",
+     "label": "",
+     "from": "enrich.r",
+     "to": "adapter.l"
+    },
+    "e5": {
+     "kind": "edge",
+     "label": "entries",
+     "from": "adapter.b",
+     "to": "buf.t"
+    },
+    "e6": {
+     "kind": "edge",
+     "label": "outputs",
+     "from": "adapter.r",
+     "to": "stream.l.45"
+    },
+    "e7": {
+     "kind": "edge",
+     "label": "flush",
+     "from": "buf.b",
+     "to": "db.t"
+    },
+    "e8": {
+     "kind": "edge",
+     "label": "",
+     "from": "buf.l",
+     "to": "xdisc.r"
+    },
+    "l1": {
+     "kind": "edge",
+     "label": "",
+     "from": "d1.b",
+     "to": "d2.t"
+    },
+    "l2": {
+     "kind": "edge",
+     "label": "",
+     "from": "d2.b",
+     "to": "d3.t"
+    },
+    "l3": {
+     "kind": "edge",
+     "label": "",
+     "from": "d3.b",
+     "to": "d4.t"
+    },
+    "l4": {
+     "kind": "edge",
+     "label": "yes",
+     "from": "d4.b",
+     "to": "judge.t"
+    },
+    "y1": {
+     "kind": "edge",
+     "label": "yes",
+     "from": "d1.r",
+     "to": "deliver.l.30"
+    },
+    "y2": {
+     "kind": "edge",
+     "label": "yes",
+     "from": "d2.r",
+     "to": "deliver.l.70"
+    },
+    "y3": {
+     "kind": "edge",
+     "label": "yes",
+     "from": "d3.r",
+     "to": "drop.l"
+    },
+    "y4": {
+     "kind": "edge",
+     "label": "no",
+     "from": "d4.r",
+     "to": "del2.l"
+    },
+    "j1": {
+     "kind": "edge",
+     "label": "yes",
+     "from": "judge.r.26",
+     "to": "del3.l"
+    },
+    "j2": {
+     "kind": "edge",
+     "label": "no",
+     "from": "judge.r.73",
+     "to": "drop2.l"
+    },
+    "o1": {
+     "kind": "edge",
+     "label": "route",
+     "from": "deliver.r",
+     "to": "chan.l.50"
+    },
+    "f1": {
+     "kind": "edge",
+     "label": "",
+     "from": "final.r",
+     "to": "db.l"
+    }
+   },
+   "steps": [
+    {
+     "id": "5.1",
+     "caption": "Chapter 1’s trigger was typed. Most are not. The scheduler turns each due job into a cron trigger and calls the very same handle(): a scheduled skill (its SKILL.md read fresh from disk each run), a reminder, a one-off or recurring job, a task heartbeat.",
+     "show": [
+      "sched",
+      "enrich",
+      "e1",
+      "t1"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/index.ts:479",
+      "src/scheduler/scheduler.ts:358-397",
+      "src/scheduler/scheduler.ts:585-618"
+     ]
+    },
+    {
+     "id": "5.2",
+     "caption": "Two more come from the system itself. A finished background job has its result or error wrapped in a cron trigger for the conversation that started it. Events (a widget action, something in the user’s day) arrive as their own types. Same guards, same queue.",
+     "show": [
+      "finj",
+      "widget",
+      "e2",
+      "e3",
+      "t2",
+      "t3"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/turn-finalizer.ts:367-377",
+      "src/core/turn-outcomes.ts:167-175",
+      "src/core/trigger.ts:48-96"
+     ]
+    },
+    {
+     "id": "5.3",
+     "caption": "Problem one: the model must not read these as the user. The preprocessor wraps every non-user payload in an internal-trigger envelope carrying its type, the skill name and a line on how to read it. The history reader keeps them out of the chat log.",
+     "show": [],
+     "change": [
+      "t1"
+     ],
+     "hide": [
+      "t2",
+      "t3"
+     ],
+     "focus": [
+      "enrich",
+      "e1",
+      "e2",
+      "e3"
+     ],
+     "refs": [
+      "src/core/trigger-preprocessor.ts:100-113",
+      "src/core/trigger.ts:48-55"
+     ]
+    },
+    {
+     "id": "5.4",
+     "caption": "Problem two: nobody is waiting, and the turn may end with “nothing to report”. So it runs held: text chunks are not routed, a widget frame is kept back, and the adapter writes transcript rows into a buffer instead of SQLite. Nothing visible, nothing permanent.",
+     "show": [
+      "adapter",
+      "e4",
+      "buf",
+      "e5",
+      "stream",
+      "e6"
+     ],
+     "change": [],
+     "hide": [
+      "t1"
+     ],
+     "focus": [],
+     "refs": [
+      "src/core/stream-processor.ts:180-194",
+      "src/core/stream-processor.ts:439-449",
+      "src/adapters/anthropic-adapter.ts:476-489"
+     ]
+    },
+    {
+     "id": "5.5",
+     "caption": "The verdict falls when the result arrives, as a ladder. A failure notice is always delivered: the owner must see that a turn did not finish. A widget that has rows, or a question, is delivered without judging.",
+     "show": [
+      "d1",
+      "d2",
+      "l1",
+      "deliver",
+      "y1",
+      "y2"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/stream-processor.ts:302-325",
+      "src/core/stream-processor.ts:281-282"
+     ]
+    },
+    {
+     "id": "5.6",
+     "caption": "Explicit silence, the agreed no-op marker, is dropped. This rung applies to every automated turn, not only to skills: a reminder or a widget event that ends on the marker is discarded the same way.",
+     "show": [
+      "d3",
+      "l2",
+      "drop",
+      "y3"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/stream-processor.ts:289-296",
+      "src/core/stream-processor.ts:326-328",
+      "src/core/stream-processor.ts:368-373"
+     ]
+    },
+    {
+     "id": "5.7",
+     "caption": "Past that point only a scheduled skill can still be refused. A reminder, a background job or an event that produced real content is delivered as it is: no further verdict exists for them.",
+     "show": [
+      "d4",
+      "l3",
+      "y4",
+      "del2"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/stream-processor.ts:187-193",
+      "src/core/stream-processor.ts:368-373"
+     ]
+    },
+    {
+     "id": "5.8",
+     "caption": "A skill’s result goes to a judge: a small model is given the skill’s name and description and the output, and answers one word. Anything over 300 characters is delivered without asking. Every doubt (a thrown error, an ambiguous answer) resolves to deliver.",
+     "show": [
+      "l4",
+      "judge",
+      "j1",
+      "j2",
+      "del3",
+      "drop2"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/stream-processor.ts:329-359",
+      "src/core/output-necessity-gate.ts:66-67",
+      "src/core/output-necessity-gate.ts:95-113",
+      "src/core/output-necessity-gate.ts:129-146"
+     ]
+    },
+    {
+     "id": "5.9",
+     "caption": "Deliver means: flush the buffer into SQLite, release the held widget ahead of the result, give the result a message id, route it, bump activity, mark the conversation unread, notify. From the user’s side, a message simply appears.",
+     "show": [
+      "chan",
+      "o1",
+      "db",
+      "e7"
+     ],
+     "change": [
+      "buf"
+     ],
+     "hide": [],
+     "focus": [
+      "deliver",
+      "del2",
+      "del3",
+      "buf"
+     ],
+     "refs": [
+      "src/core/stream-processor.ts:392-422",
+      "src/core/stream-processor.ts:352-358"
+     ]
+    },
+    {
+     "id": "5.10",
+     "caption": "Drop means the buffer is discarded: no transcript row, no bubble, the result’s content blanked. The model’s next turn will not remember having spoken. The only trace is a log line. The same discard runs if the adapter errors, aborts or exits without a result.",
+     "show": [
+      "xdisc",
+      "e8"
+     ],
+     "change": [
+      "buf"
+     ],
+     "hide": [],
+     "focus": [
+      "drop",
+      "drop2",
+      "buf"
+     ],
+     "refs": [
+      "src/core/stream-processor.ts:344-351",
+      "src/core/stream-processor.ts:399-401",
+      "src/core/stream-processor.ts:459-468",
+      "src/core/output-necessity-gate.ts:130-134"
+     ]
+    },
+    {
+     "id": "5.11",
+     "caption": "One variant. An isolated skill that reports to another conversation is not held: its own session is its own business. The same judge runs later, in the finalizer, just before the report is written into the target conversation as a synthetic message pair and broadcast.",
+     "show": [
+      "final",
+      "f1"
+     ],
+     "change": [
+      "buf"
+     ],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/turn-finalizer.ts:232-275",
+      "src/core/stream-processor.ts:186-193",
+      "src/core/turn-finalizer.ts:569-597"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c6",
+   "title": "Which model, with what context",
+   "elements": {
+    "r1": {
+     "kind": "layer",
+     "label": "trigger.metadata.modelOverride",
+     "sub": "this message"
+    },
+    "r2": {
+     "kind": "layer",
+     "label": "skill default",
+     "sub": "isolated cron only"
+    },
+    "r3": {
+     "kind": "layer",
+     "label": "session settings",
+     "sub": "this conversation"
+    },
+    "r4": {
+     "kind": "layer",
+     "label": "agent settings",
+     "sub": "fallback"
+    },
+    "reg": {
+     "kind": "box",
+     "label": "AdapterRegistry",
+     "sub": "select(modelToken)"
+    },
+    "a1": {
+     "kind": "ext",
+     "label": "Claude Agent SDK",
+     "sub": "opus · sonnet · fable · haiku"
+    },
+    "a2": {
+     "kind": "ext",
+     "label": "Codex CLI",
+     "sub": "gpt… · qwen4"
+    },
+    "a3": {
+     "kind": "ext",
+     "label": "Gemini API",
+     "sub": "gemini"
+    },
+    "sw": {
+     "kind": "note",
+     "label": "other providers’ pointers cleared; previous adapter session closed"
+    },
+    "p1": {
+     "kind": "note",
+     "label": "one long-lived subprocess per conversation; later messages are pushed into its input stream"
+    },
+    "p2": {
+     "kind": "note",
+     "label": "one CLI run per turn; the thread is resumed from memory or disk"
+    },
+    "p3": {
+     "kind": "note",
+     "label": "in-process API calls, no subprocess; history rebuilt from SQLite"
+    },
+    "ctx": {
+     "kind": "lane",
+     "label": "AgentContext · fixed when the subprocess is spawned"
+    },
+    "s1": {
+     "kind": "layer",
+     "label": "soul.md",
+     "sub": "agent identity"
+    },
+    "s2": {
+     "kind": "layer",
+     "label": "user.md · memory.md",
+     "sub": "per user"
+    },
+    "s3": {
+     "kind": "layer",
+     "label": "skills catalog",
+     "sub": "names + one line"
+    },
+    "s4": {
+     "kind": "layer",
+     "label": "daily log window",
+     "sub": "volatile"
+    },
+    "s5": {
+     "kind": "layer",
+     "label": "heartbeat.md",
+     "sub": "home conversation · volatile"
+    },
+    "s6": {
+     "kind": "layer",
+     "label": "tool-server instructions",
+     "sub": "one block each"
+    },
+    "t1": {
+     "kind": "layer",
+     "label": "in-process MCP servers",
+     "sub": "create(sessionKey, userId)"
+    },
+    "t2": {
+     "kind": "layer",
+     "label": "external MCP apps",
+     "sub": "boot-owned clients"
+    },
+    "t3": {
+     "kind": "layer",
+     "label": "per-agent servers",
+     "sub": "last wins"
+    },
+    "t4": {
+     "kind": "layer",
+     "label": "disallowed built-ins",
+     "sub": "plan mode, WebFetch…"
+    },
+    "h1": {
+     "kind": "layer",
+     "label": "hooks: tool security",
+     "sub": "audit · untrusted content"
+    },
+    "h2": {
+     "kind": "layer",
+     "label": "hooks: PreCompact · Stop",
+     "sub": "bound once per spawn"
+    },
+    "pay": {
+     "kind": "lane",
+     "label": "trigger.payload · rebuilt on every turn"
+    },
+    "q1": {
+     "kind": "layer",
+     "label": "<now> clock line",
+     "sub": "every turn"
+    },
+    "q2": {
+     "kind": "layer",
+     "label": "last known position",
+     "sub": "home conversation"
+    },
+    "q3": {
+     "kind": "layer",
+     "label": "input context",
+     "sub": "dictated on glasses"
+    },
+    "q4": {
+     "kind": "layer",
+     "label": "recalled memories",
+     "sub": "top 2 · score ≥ 0.5"
+    },
+    "q5": {
+     "kind": "layer",
+     "label": "widget notices",
+     "sub": "drained once"
+    },
+    "q6": {
+     "kind": "layer",
+     "label": "the message itself",
+     "sub": "or the envelope"
+    },
+    "e1": {
+     "kind": "edge",
+     "label": "first set wins",
+     "from": "r2.r",
+     "to": "reg.l"
+    },
+    "e2": {
+     "kind": "edge",
+     "label": "",
+     "from": "reg.r",
+     "to": "a1.l"
+    },
+    "e3": {
+     "kind": "edge",
+     "label": "",
+     "from": "reg.r",
+     "to": "a2.l"
+    },
+    "e4": {
+     "kind": "edge",
+     "label": "",
+     "from": "reg.r",
+     "to": "a3.l"
+    }
+   },
+   "steps": [
+    {
+     "id": "6.1",
+     "caption": "Chapter 1 said the resolver “picks the model”. It is a precedence ladder, read top down: an override on this message, then the conversation’s own setting, then the agent’s. A skill’s default model is used only when the skill runs isolated in its own session.",
+     "show": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "reg",
+      "e1"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/context-resolver.ts:149-173"
+     ]
+    },
+    {
+     "id": "6.2",
+     "caption": "The resulting model token selects an adapter through a routing table filled at boot. Three runtimes sit behind the same interface, and they could hardly be more different. An unknown token falls back to the first adapter registered, which is Claude’s.",
+     "show": [
+      "a1",
+      "a2",
+      "a3",
+      "e2",
+      "e3",
+      "e4",
+      "p1",
+      "p2",
+      "p3"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [
+      "reg"
+     ],
+     "refs": [
+      "src/core/context-resolver.ts:175",
+      "src/adapters/adapter-registry.ts:24-36",
+      "src/index.ts:264-282"
+     ]
+    },
+    {
+     "id": "6.3",
+     "caption": "What if the user changes model mid-conversation? At resolve time the other providers’ resume pointers are cleared and the previous adapter’s session is closed. The new adapter starts cold, fed from the SQLite transcript, as text. Tool calls and their results do not cross.",
+     "show": [
+      "sw"
+     ],
+     "change": [
+      "a1",
+      "a2"
+     ],
+     "hide": [],
+     "focus": [
+      "reg",
+      "e3",
+      "p2"
+     ],
+     "refs": [
+      "src/core/context-resolver.ts:230-245",
+      "src/db/yapa-history-reader.ts:546-555"
+     ]
+    },
+    {
+     "id": "6.4",
+     "caption": "Now “with what”. First half: the system prompt, assembled from files in a fixed order. Identity, the user’s long-term memory, the skills catalog, then the layers that change many times an hour: the daily log window and, in the home conversation only, the current-work file.",
+     "show": [
+      "ctx",
+      "s1",
+      "s2",
+      "s3",
+      "s4",
+      "s5",
+      "s6"
+     ],
+     "change": [
+      "a1",
+      "a2"
+     ],
+     "hide": [
+      "sw"
+     ],
+     "focus": [],
+     "refs": [
+      "src/core/turn-assembly.ts:65-82",
+      "src/memory/memory-assembler.ts:105-113",
+      "src/memory/memory-assembler.ts:125-143"
+     ]
+    },
+    {
+     "id": "6.5",
+     "caption": "Then tools. Every in-process tool server is instantiated for this session and user; external apps are proxied over clients the process owns; a per-agent server can override a global one by name. A fixed list of built-ins is switched off: Yapa has its own replacements.",
+     "show": [
+      "t1",
+      "t2",
+      "t3",
+      "t4"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/turn-assembly.ts:84-103",
+      "src/core/turn-assembly.ts:23-24",
+      "src/core/turn-assembly.ts:105-118"
+     ]
+    },
+    {
+     "id": "6.6",
+     "caption": "Hooks carry a trap: the SDK binds them once, when the subprocess is spawned; later turns cannot replace them. So a policy that varies per turn (must options be buttons?) is stored per session key and read when the hook fires, never captured at build.",
+     "show": [
+      "h1",
+      "h2"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [
+      "ctx"
+     ],
+     "refs": [
+      "src/core/context-resolver.ts:189-206",
+      "src/core/context-resolver.ts:264-274",
+      "src/core/context-resolver.ts:319-329"
+     ]
+    },
+    {
+     "id": "6.7",
+     "caption": "Same trap on the right-hand side. A live subprocess keeps its spawn-time prompt for hours, so what must be true now cannot live there. It travels in the payload, rebuilt every turn: the clock, the position, recalled memories, what the UI did since last time.",
+     "show": [
+      "pay",
+      "q1",
+      "q2",
+      "q3",
+      "q4",
+      "q5",
+      "q6"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/trigger-preprocessor.ts:74-90",
+      "src/core/trigger-preprocessor.ts:134-166",
+      "src/core/orchestrator.ts:754-761"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c7",
+   "title": "Glasses: the fast path",
+   "elements": {
+    "glasses": {
+     "kind": "ext",
+     "label": "Glasses",
+     "sub": "a dictated request"
+    },
+    "chan": {
+     "kind": "box",
+     "label": "API channel",
+     "sub": "HTTP message route"
+    },
+    "resolve": {
+     "kind": "mod",
+     "label": "handleLLM()",
+     "sub": "context resolved: glasses profile on"
+    },
+    "jev": {
+     "kind": "box",
+     "label": "Router",
+     "sub": "fast or strong?"
+    },
+    "fast": {
+     "kind": "ext",
+     "label": "Fast-model turn",
+     "sub": "the normal path, lean prompt"
+    },
+    "deleg": {
+     "kind": "mod",
+     "label": "delegateGlassesRequest()",
+     "sub": "create a job: once, now"
+    },
+    "job": {
+     "kind": "ext",
+     "label": "Background job",
+     "sub": "bg-… session research model"
+    },
+    "final": {
+     "kind": "mod",
+     "label": "TurnFinalizer",
+     "sub": "job done: post the answer as is"
+    },
+    "req": {
+     "kind": "tok",
+     "label": "“is the 7:42 on time?”"
+    },
+    "ack": {
+     "kind": "tok",
+     "label": "ack"
+    },
+    "ans": {
+     "kind": "tok",
+     "label": "answer"
+    },
+    "e1": {
+     "kind": "edge",
+     "label": "",
+     "from": "glasses.r",
+     "to": "chan.l"
+    },
+    "e2": {
+     "kind": "edge",
+     "label": "handle()",
+     "from": "chan.r",
+     "to": "resolve.l"
+    },
+    "e3": {
+     "kind": "edge",
+     "label": "",
+     "from": "resolve.r",
+     "to": "jev.l"
+    },
+    "e4": {
+     "kind": "edge",
+     "label": "fast · or no verdict",
+     "from": "jev.t",
+     "to": "fast.l"
+    },
+    "e5": {
+     "kind": "edge",
+     "label": "strong",
+     "from": "jev.b",
+     "to": "deleg.l"
+    },
+    "e6": {
+     "kind": "edge",
+     "label": "",
+     "from": "deleg.r",
+     "to": "job.l"
+    },
+    "e7": {
+     "kind": "edge",
+     "label": "reply",
+     "from": "fast.b",
+     "to": "glasses.t"
+    },
+    "e8": {
+     "kind": "edge",
+     "label": "acknowledgement, no model turn",
+     "from": "deleg.t",
+     "to": "glasses.b.70"
+    },
+    "e9": {
+     "kind": "edge",
+     "label": "cron trigger, same handle()",
+     "from": "job.b",
+     "to": "final.r"
+    },
+    "e10": {
+     "kind": "edge",
+     "label": "answer, no second turn",
+     "from": "final.l",
+     "to": "glasses.b.30"
+    }
+   },
+   "steps": [
+    {
+     "id": "7.1",
+     "caption": "New constraint: latency. The wearer has asked aloud and is watching a lens. A glasses conversation is an ordinary session whose settings carry a glasses profile, which the resolver turns into a lean prompt, a restricted model list and extra tools. Automatic recall is skipped.",
+     "show": [
+      "glasses",
+      "chan",
+      "resolve",
+      "e1",
+      "e2",
+      "req"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/glasses/context.ts:54-80",
+      "src/core/trigger-preprocessor.ts:125-132",
+      "src/glasses/input-context.ts:12-17"
+     ]
+    },
+    {
+     "id": "7.2",
+     "caption": "One decision is inserted after the context is resolved and before the payload is enriched: can the fast model answer this, or does it need research? An external classifier decides in at most 1.5 s. A verdict cached by the earlier voice-routing probe is reused.",
+     "show": [
+      "jev",
+      "e3"
+     ],
+     "change": [
+      "req"
+     ],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:747-752",
+      "src/core/orchestrator.ts:865-874",
+      "src/glasses/jev-router.ts:95-107"
+     ]
+    },
+    {
+     "id": "7.3",
+     "caption": "Fast, or no verdict at all (no key, an error, a timeout): the turn simply continues as in chapter 4, on the conversation’s fast model. The router can only ever add a shortcut; when it fails, nothing changes.",
+     "show": [
+      "fast",
+      "e4",
+      "e7"
+     ],
+     "change": [
+      "req"
+     ],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:874",
+      "src/glasses/jev-router.ts:66-92",
+      "src/core/orchestrator.ts:863"
+     ]
+    },
+    {
+     "id": "7.4",
+     "caption": "Strong: no model turn happens in this conversation. Code creates a background job directly, in its own session, on the profile’s research model, with the glasses conversation as the place to report to. A one-line acknowledgement is written and broadcast, and handleLLM() returns.",
+     "show": [
+      "deleg",
+      "e5",
+      "job",
+      "e6",
+      "ack",
+      "e8"
+     ],
+     "change": [
+      "req",
+      "ack"
+     ],
+     "hide": [],
+     "focus": [
+      "jev"
+     ],
+     "refs": [
+      "src/core/orchestrator.ts:875-892",
+      "src/glasses/fast-delegation.ts:131-148",
+      "src/glasses/fast-delegation.ts:115-118"
+     ]
+    },
+    {
+     "id": "7.5",
+     "caption": "The job is an ordinary cron turn. Normally its completion wakes the conversation for a second model turn (chapter 5). For a waiting wearer the finalizer instead posts the job’s answer as is, and reloads the idle subprocess so its next turn has read it.",
+     "show": [
+      "final",
+      "e9",
+      "e10",
+      "ans"
+     ],
+     "change": [
+      "ans"
+     ],
+     "hide": [
+      "ack",
+      "req"
+     ],
+     "focus": [],
+     "refs": [
+      "src/core/turn-finalizer.ts:340-365",
+      "src/core/turn-finalizer.ts:507-555",
+      "src/glasses/fast-delegation.ts:38-41"
+     ]
+    },
+    {
+     "id": "7.6",
+     "caption": "Every shortcut has a slower fallback. Delegation fails: the fast model takes the request. The answer must open an app: the ordinary job-result turn runs, with the conversation’s tools. The job fails: an error trigger reaches the glasses. The general mechanism stays underneath.",
+     "show": [],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:875-881",
+      "src/core/turn-finalizer.ts:344-372",
+      "src/core/turn-outcomes.ts:155-175"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c8",
+   "title": "When a turn does not end well",
+   "elements": {
+    "st_q": {
+     "kind": "state",
+     "label": "queued"
+    },
+    "st_run": {
+     "kind": "state",
+     "label": "running",
+     "sub": "stream open"
+    },
+    "stop": {
+     "kind": "ext",
+     "label": "Stop button",
+     "sub": "cancelSession(key)"
+    },
+    "fin": {
+     "kind": "state",
+     "label": "finalized",
+     "sub": "a reply was delivered"
+    },
+    "silent": {
+     "kind": "state",
+     "label": "finalized, silent",
+     "sub": "nothing delivered"
+    },
+    "canc": {
+     "kind": "state",
+     "label": "cancelled",
+     "sub": "by the user"
+    },
+    "fail": {
+     "kind": "state",
+     "label": "failed",
+     "sub": "the adapter threw"
+    },
+    "notice": {
+     "kind": "state",
+     "label": "ended on a notice",
+     "sub": "a result flagged isError"
+    },
+    "park": {
+     "kind": "state",
+     "label": "parked",
+     "sub": "helpers still running"
+    },
+    "kill": {
+     "kind": "state",
+     "label": "killed by shutdown",
+     "sub": "neither failed nor cancelled"
+    },
+    "c_canc": {
+     "kind": "mod",
+     "label": "TurnOutcomes.cancelled()",
+     "sub": "partial text still delivered"
+    },
+    "c_child": {
+     "kind": "exit",
+     "label": "child jobs cancelled",
+     "sub": "their sessions deleted"
+    },
+    "c_fail": {
+     "kind": "mod",
+     "label": "TurnOutcomes.failed()",
+     "sub": "run failed · task log"
+    },
+    "c_err": {
+     "kind": "mod",
+     "label": "[job_error] trigger",
+     "sub": "to whoever asked"
+    },
+    "c_not": {
+     "kind": "mod",
+     "label": "delivered, never gated",
+     "sub": "auth fallback is persisted"
+    },
+    "c_park": {
+     "kind": "mod",
+     "label": "BackgroundJobHelperWait",
+     "sub": "session kept open · cap 2 h"
+    },
+    "c_kill": {
+     "kind": "mod",
+     "label": "marker and job run kept",
+     "sub": "jobRunDeferred = true"
+    },
+    "q": {
+     "kind": "edge",
+     "label": "",
+     "from": "st_q.r",
+     "to": "st_run.l"
+    },
+    "x0": {
+     "kind": "edge",
+     "label": "result",
+     "from": "st_run.r",
+     "to": "fin.l"
+    },
+    "x1": {
+     "kind": "edge",
+     "label": "no-op",
+     "from": "st_run.r",
+     "to": "silent.l"
+    },
+    "x2": {
+     "kind": "edge",
+     "label": "aborted",
+     "from": "st_run.r",
+     "to": "canc.l"
+    },
+    "x3": {
+     "kind": "edge",
+     "label": "throw",
+     "from": "st_run.r",
+     "to": "fail.l"
+    },
+    "x4": {
+     "kind": "edge",
+     "label": "isError",
+     "from": "st_run.r",
+     "to": "notice.l"
+    },
+    "x5": {
+     "kind": "edge",
+     "label": "job, helpers alive",
+     "from": "st_run.r",
+     "to": "park.l"
+    },
+    "x6": {
+     "kind": "edge",
+     "label": "forced shutdown",
+     "from": "st_run.r",
+     "to": "kill.l"
+    },
+    "s1": {
+     "kind": "edge",
+     "label": "abort() + close",
+     "from": "stop.b",
+     "to": "st_run.t"
+    },
+    "k2": {
+     "kind": "edge",
+     "label": "",
+     "from": "canc.r",
+     "to": "c_canc.l"
+    },
+    "k2b": {
+     "kind": "edge",
+     "label": "",
+     "from": "c_canc.r",
+     "to": "c_child.l"
+    },
+    "k3": {
+     "kind": "edge",
+     "label": "",
+     "from": "fail.r",
+     "to": "c_fail.l"
+    },
+    "k3b": {
+     "kind": "edge",
+     "label": "",
+     "from": "c_fail.r",
+     "to": "c_err.l"
+    },
+    "k4": {
+     "kind": "edge",
+     "label": "",
+     "from": "notice.r",
+     "to": "c_not.l"
+    },
+    "k5": {
+     "kind": "edge",
+     "label": "",
+     "from": "park.r",
+     "to": "c_park.l"
+    },
+    "k6": {
+     "kind": "edge",
+     "label": "",
+     "from": "kill.r",
+     "to": "c_kill.l"
+    }
+   },
+   "steps": [
+    {
+     "id": "8.1",
+     "caption": "Chapter 4 ended on “a turn always passes through here, whatever happened above”. Time to say what can happen above. So far a turn has had one way in and one way out: the stream ends on a result, the finalizer runs.",
+     "show": [
+      "st_q",
+      "st_run",
+      "fin",
+      "q",
+      "x0"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:801-837"
+     ]
+    },
+    {
+     "id": "8.2",
+     "caption": "Chapter 5 added a second: the result was judged not worth delivering. This is still a finalized turn. The finalizer runs, the queue slot frees, the job run succeeds. It simply skips the task activity entry and any report, because there is nothing to report.",
+     "show": [
+      "silent",
+      "x1"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/stream-processor.ts:399-401",
+      "src/core/turn-finalizer.ts:211-214",
+      "src/core/turn-finalizer.ts:237-238"
+     ]
+    },
+    {
+     "id": "8.3",
+     "caption": "The user presses Stop. The channel calls cancelSession(): abort the controller from chapter 4, and kill the subprocess, so the half-written answer is not saved as complete. What was already streamed is delivered as a final result; the next message cold-starts and resumes the transcript.",
+     "show": [
+      "stop",
+      "s1",
+      "canc",
+      "x2",
+      "c_canc",
+      "k2"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:327-336",
+      "src/core/orchestrator.ts:808-812",
+      "src/core/turn-outcomes.ts:87-110"
+     ]
+    },
+    {
+     "id": "8.4",
+     "caption": "Cancel cascades. Every active background job reporting to this conversation is cancelled with it: a running one is aborted and its subprocess closed, a parked one is released, the job is marked cancelled and its session row deleted. Stopping a conversation stops what it started.",
+     "show": [
+      "c_child",
+      "k2b"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [
+      "canc",
+      "c_canc"
+     ],
+     "refs": [
+      "src/core/orchestrator.ts:338-364"
+     ]
+    },
+    {
+     "id": "8.5",
+     "caption": "The adapter throws. The orchestrator swallows the exception and records it: an error to whoever listens on this trigger, a task-log entry, the job run failed. For a background job, the session is torn down and an error trigger goes to the conversation that asked.",
+     "show": [
+      "fail",
+      "x3",
+      "c_fail",
+      "k3",
+      "c_err",
+      "k3b"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:839-840",
+      "src/core/turn-outcomes.ts:125-144",
+      "src/core/turn-outcomes.ts:146-175"
+     ]
+    },
+    {
+     "id": "8.6",
+     "caption": "Not every failure throws. After 30 s of failed auth retries, or when the subprocess dies under a live turn, the adapter yields a normal result flagged isError. It takes the happy path; the gate never hides it; an auth fallback also enters the transcript.",
+     "show": [
+      "notice",
+      "x4",
+      "c_not",
+      "k4"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/adapters/anthropic-adapter.ts:510-531",
+      "src/adapters/anthropic-auth-retry.ts:41-43",
+      "src/core/turn-finalizer.ts:146-181",
+      "src/core/stream-processor.ts:308-315"
+     ]
+    },
+    {
+     "id": "8.7",
+     "caption": "A background job’s turn can end while helpers it started (sub-agents, shells) still run. Finalizing would kill them. So the job is parked, session open; when the helpers finish, the CLI wakes the model itself and that output completes the job. After two hours: failed.",
+     "show": [
+      "park",
+      "x5",
+      "c_park",
+      "k5"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:822-835",
+      "src/core/background-job-helper-wait.ts:1-22",
+      "src/core/background-job-helper-wait.ts:52-66"
+     ]
+    },
+    {
+     "id": "8.8",
+     "caption": "Last exit, the oddest: the process itself is going down. A background job or scheduled turn aborted by a forced shutdown is deliberately neither cancelled nor failed. Its marker and run are left as they are, so the next boot can tell “killed” from “finished”.",
+     "show": [
+      "kill",
+      "x6",
+      "c_kill",
+      "k6"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:543-557",
+      "src/core/orchestrator.ts:805-806",
+      "src/core/orchestrator.ts:519-524"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c9",
+   "title": "Stopping, and starting again",
+   "elements": {
+    "sig": {
+     "kind": "ext",
+     "label": "SIGTERM",
+     "sub": "deploy · systemd stop"
+    },
+    "n0": {
+     "kind": "note",
+     "label": "0"
+    },
+    "n3": {
+     "kind": "note",
+     "label": "3 s"
+    },
+    "n63": {
+     "kind": "note",
+     "label": "63 s"
+    },
+    "n73": {
+     "kind": "note",
+     "label": "73 s"
+    },
+    "n85": {
+     "kind": "note",
+     "label": "85 s"
+    },
+    "n90": {
+     "kind": "note",
+     "label": "90 s"
+    },
+    "prod": {
+     "kind": "box",
+     "label": ""
+    },
+    "np": {
+     "kind": "note",
+     "label": "producers stopped first, within 3 s"
+    },
+    "drain": {
+     "kind": "bar",
+     "label": "drain: turns already running may finish",
+     "sub": "up to 60 s"
+    },
+    "clean": {
+     "kind": "state",
+     "label": "everything settled: exit 0",
+     "sub": "nothing to recover"
+    },
+    "grace": {
+     "kind": "box",
+     "label": "kill, settle",
+     "sub": "5 s of 10"
+    },
+    "close": {
+     "kind": "box",
+     "label": "close the rest",
+     "sub": "3 s per step"
+    },
+    "r1": {
+     "kind": "exit",
+     "label": "typed message: saved, not run"
+    },
+    "r2": {
+     "kind": "exit",
+     "label": "queued message: stays queued"
+    },
+    "r3": {
+     "kind": "exit",
+     "label": "voice call: not reserved"
+    },
+    "qm": {
+     "kind": "store",
+     "label": "queued_messages",
+     "sub": "the message that was waiting"
+    },
+    "mk": {
+     "kind": "store",
+     "label": "in_flight_turns",
+     "sub": "one marker per unfinished turn"
+    },
+    "jr": {
+     "kind": "store",
+     "label": "job run",
+     "sub": "a background job, still “running”"
+    },
+    "b1": {
+     "kind": "slot",
+     "label": "1 · orchestrator.start()",
+     "sub": "channels connect, interrupted turns queued"
+    },
+    "b2": {
+     "kind": "slot",
+     "label": "2 · recoverQueuedMessages()"
+    },
+    "b3": {
+     "kind": "slot",
+     "label": "3 · recoverInterruptedBackgroundJobs()"
+    },
+    "b4": {
+     "kind": "slot",
+     "label": "4 · scheduler.recoverInterruptedRuns()"
+    },
+    "b5": {
+     "kind": "slot",
+     "label": "5 · scheduler.start()"
+    },
+    "o1": {
+     "kind": "mod",
+     "label": "resumed",
+     "sub": "reached the model: “App restarted, please resume.”"
+    },
+    "o2": {
+     "kind": "mod",
+     "label": "replayed as typed",
+     "sub": "never reached it: sent again, after the resume"
+    },
+    "o3": {
+     "kind": "exit",
+     "label": "dropped",
+     "sub": "scheduled and unread · or resumed 3 times already"
+    },
+    "o4": {
+     "kind": "mod",
+     "label": "drained when the conversation is free",
+     "sub": "unless its text is already in messages"
+    },
+    "o5": {
+     "kind": "mod",
+     "label": "resumed in its own session",
+     "sub": "the model sees its own tool calls and results"
+    },
+    "o6": {
+     "kind": "exit",
+     "label": "failed, and its conversation told",
+     "sub": "never replayed from its instructions"
+    },
+    "o7": {
+     "kind": "exit",
+     "label": "marked interrupted",
+     "sub": "every other scheduled run: not fired again"
+    },
+    "s0": {
+     "kind": "edge",
+     "label": "",
+     "from": "sig.b",
+     "to": [
+      132,
+      190
+     ]
+    },
+    "ax": {
+     "kind": "edge",
+     "label": "",
+     "from": [
+      110,
+      262
+     ],
+     "to": [
+      1560,
+      262
+     ]
+    },
+    "e_hard": {
+     "kind": "edge",
+     "label": "hard exit(1)",
+     "from": [
+      1385,
+      118
+     ],
+     "to": [
+      1385,
+      262
+     ]
+    },
+    "e_sysd": {
+     "kind": "edge",
+     "label": "SIGKILL",
+     "from": [
+      1460,
+      118
+     ],
+     "to": [
+      1460,
+      262
+     ]
+    },
+    "e_r2": {
+     "kind": "edge",
+     "label": "row left as it is",
+     "from": "r2.b",
+     "to": "qm.t"
+    },
+    "e_k1": {
+     "kind": "edge",
+     "label": "markers kept",
+     "from": "grace.b.35",
+     "to": "mk.t"
+    },
+    "e_k2": {
+     "kind": "edge",
+     "label": "run left open",
+     "from": "grace.b.65",
+     "to": "jr.t"
+    },
+    "f1": {
+     "kind": "edge",
+     "label": "",
+     "from": "b1.r",
+     "to": "mk.l"
+    },
+    "f2": {
+     "kind": "edge",
+     "label": "",
+     "from": "b2.r",
+     "to": "qm.l"
+    },
+    "f3": {
+     "kind": "edge",
+     "label": "",
+     "from": "b3.r",
+     "to": "jr.l"
+    },
+    "g1": {
+     "kind": "edge",
+     "label": "",
+     "from": "mk.r",
+     "to": "o1.l"
+    },
+    "g2": {
+     "kind": "edge",
+     "label": "",
+     "from": "mk.r",
+     "to": "o2.l"
+    },
+    "g3": {
+     "kind": "edge",
+     "label": "",
+     "from": "mk.r",
+     "to": "o3.l"
+    },
+    "g4": {
+     "kind": "edge",
+     "label": "",
+     "from": "qm.r",
+     "to": "o4.l"
+    },
+    "g5": {
+     "kind": "edge",
+     "label": "",
+     "from": "jr.r",
+     "to": "o5.l"
+    },
+    "g6": {
+     "kind": "edge",
+     "label": "",
+     "from": "jr.r",
+     "to": "o6.l"
+    },
+    "g7": {
+     "kind": "edge",
+     "label": "",
+     "from": "b4.r",
+     "to": "o7.l"
+    }
+   },
+   "steps": [
+    {
+     "id": "9.1",
+     "caption": "Chapter 8 ended on a turn killed by a shutdown. Here is the shutdown, on a time axis drawn to scale. A deploy sends SIGTERM. First to stop: everything that creates work: scheduler, idle scanner, nightly crons, call coordinator. Nothing new starts from inside.",
+     "show": [
+      "sig",
+      "s0",
+      "ax",
+      "n0",
+      "n3",
+      "prod",
+      "np"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/shutdown.ts:124-126",
+      "src/index.ts:805-815"
+     ]
+    },
+    {
+     "id": "9.2",
+     "caption": "The queue is marked stopping and waits up to 60 s for running turns, autonomous ones included. Meanwhile a typed message is saved, not run, a queued one is not promoted, a call cannot reserve the conversation. The next boot picks up the first two.",
+     "show": [
+      "drain",
+      "n63",
+      "r1",
+      "r2",
+      "r3"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/session-work-queue.ts:208-216",
+      "src/core/orchestrator.ts:461-463",
+      "src/core/session-work-queue.ts:183-187",
+      "src/core/session-work-queue.ts:88-90",
+      "src/config.ts:94-100"
+     ]
+    },
+    {
+     "id": "9.3",
+     "caption": "The usual case: turns finish well inside the minute. The orchestrator then closes the idle subprocesses, disconnects the channels and the process exits 0 a few seconds later. Nothing is left on disk to recover.",
+     "show": [
+      "clean"
+     ],
+     "change": [
+      "drain"
+     ],
+     "hide": [],
+     "focus": [
+      "clean",
+      "drain"
+     ],
+     "refs": [
+      "src/core/session-work-queue.ts:231-239",
+      "src/core/orchestrator.ts:1036-1045",
+      "src/core/shutdown.ts:129-138"
+     ]
+    },
+    {
+     "id": "9.4",
+     "caption": "Otherwise: a turn still running at 60 s. The queue marks the shutdown forced, and only then are subprocesses killed. Each aborted turn gets 5 s to exit; seeing the flag, it leaves its marker and the job’s run on disk.",
+     "show": [
+      "grace",
+      "n73",
+      "mk",
+      "jr",
+      "e_k1",
+      "e_k2"
+     ],
+     "change": [
+      "drain"
+     ],
+     "hide": [
+      "clean"
+     ],
+     "focus": [
+      "drain",
+      "grace",
+      "mk",
+      "jr",
+      "e_k1",
+      "e_k2"
+     ],
+     "refs": [
+      "src/core/session-work-queue.ts:231-238",
+      "src/core/orchestrator.ts:1034-1040",
+      "src/core/orchestrator.ts:70-71",
+      "src/core/orchestrator.ts:519-524"
+     ]
+    },
+    {
+     "id": "9.5",
+     "caption": "Every remaining step is capped at 3 s against a hung browser. A last-resort timer exits at 85 s, inside systemd’s 90 s, “so a stop ends in our own exit with a log line instead of a SIGKILL”. Three kinds of row remain.",
+     "show": [
+      "qm",
+      "e_r2",
+      "close",
+      "n85",
+      "n90",
+      "e_hard",
+      "e_sysd"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/shutdown.ts:41-49",
+      "src/core/shutdown.ts:93-97",
+      "src/core/shutdown.ts:101-122"
+     ]
+    },
+    {
+     "id": "9.6",
+     "caption": "The process is gone; the three stores remain. The new process reads them in a fixed order. First orchestrator.start(): channels connect, then every marker becomes a recovery turn, queued but not awaited, so a slow recovery cannot delay the boot.",
+     "show": [
+      "b1",
+      "f1"
+     ],
+     "change": [
+      "mk",
+      "qm",
+      "jr"
+     ],
+     "hide": [
+      "sig",
+      "s0",
+      "ax",
+      "n0",
+      "n3",
+      "n63",
+      "n73",
+      "n85",
+      "n90",
+      "prod",
+      "np",
+      "drain",
+      "grace",
+      "close",
+      "e_hard",
+      "e_sysd",
+      "r1",
+      "r2",
+      "r3",
+      "e_r2",
+      "e_k1",
+      "e_k2"
+     ],
+     "focus": [
+      "b1",
+      "mk",
+      "f1"
+     ],
+     "refs": [
+      "src/index.ts:739-746",
+      "src/core/orchestrator.ts:994-1004"
+     ]
+    },
+    {
+     "id": "9.7",
+     "caption": "A marker’s fate depends on one recorded fact: did the message reach the model? Yes: the provider session resumes, told the app restarted. No: the original text is sent again. Dropped: a scheduled turn that never reached it, and any turn already resumed three times.",
+     "show": [
+      "o1",
+      "o2",
+      "o3",
+      "g1",
+      "g2",
+      "g3"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [
+      "mk",
+      "o1",
+      "o2",
+      "o3",
+      "g1",
+      "g2",
+      "g3"
+     ],
+     "refs": [
+      "src/db/turn-recovery.ts:416-459",
+      "src/db/turn-recovery.ts:240-251",
+      "src/db/turn-recovery.ts:266-284"
+     ]
+    },
+    {
+     "id": "9.8",
+     "caption": "Second, the composer’s queued message. A row caught mid-promotion is checked against the transcript: already there, it is deleted; not there, it goes back to queued. Then each conversation with a queued row gets a drain request, the one chapter 3 issues after every turn.",
+     "show": [
+      "b2",
+      "f2",
+      "o4",
+      "g4"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [
+      "b2",
+      "qm",
+      "o4",
+      "f2",
+      "g4"
+     ],
+     "refs": [
+      "src/core/session-work-queue.ts:177-180",
+      "src/db/queued-message-queries.ts:63-78"
+     ]
+    },
+    {
+     "id": "9.9",
+     "caption": "Third, background jobs. One killed mid-turn with a resumable session continues there: the model reads its own tool calls and decides what is left. Any other is failed, its conversation told. A job is never restarted from its instructions: its tools may have acted outside.",
+     "show": [
+      "b3",
+      "f3",
+      "o5",
+      "o6",
+      "g5",
+      "g6"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [
+      "b3",
+      "jr",
+      "o5",
+      "o6",
+      "f3",
+      "g5",
+      "g6"
+     ],
+     "refs": [
+      "src/core/turn-outcomes.ts:178-184",
+      "src/core/turn-outcomes.ts:223-255",
+      "src/core/turn-outcomes.ts:185-208"
+     ]
+    },
+    {
+     "id": "9.10",
+     "caption": "Last, the scheduler marks every other run left “running” as interrupted, without firing it, then starts ticking. A restart costs a typed conversation nothing, a long job one resume, a cron run at most one occurrence. Resumes are capped at three against crash loops.",
+     "show": [
+      "b4",
+      "b5",
+      "g7",
+      "o7"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/scheduler/scheduler.ts:313-325",
+      "src/index.ts:744-746",
+      "src/index.ts:766-768",
+      "src/db/turn-recovery.ts:31-32"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c10",
+   "title": "A conversation that never ends",
+   "elements": {
+    "g": {
+     "kind": "bar",
+     "label": "context gauge",
+     "sub": "contextTokens / contextLimit, written after every result"
+    },
+    "live": {
+     "kind": "lane",
+     "label": "provider session · live context"
+    },
+    "L1": {
+     "kind": "layer",
+     "label": "system prompt, tools"
+    },
+    "L2": {
+     "kind": "layer",
+     "label": "messages",
+     "sub": "text"
+    },
+    "L3": {
+     "kind": "layer",
+     "label": "tool calls and results"
+    },
+    "sql": {
+     "kind": "lane",
+     "label": "SQLite · what a restart re-reads"
+    },
+    "S1": {
+     "kind": "layer",
+     "label": "older messages",
+     "sub": "text only"
+    },
+    "S2": {
+     "kind": "layer",
+     "label": "recent messages",
+     "sub": "word for word"
+    },
+    "scan": {
+     "kind": "mod",
+     "label": "Idle scanner",
+     "sub": "every 60 s, every session"
+    },
+    "i10": {
+     "kind": "state",
+     "label": "idle 10 min"
+    },
+    "daily": {
+     "kind": "mod",
+     "label": "daily memory",
+     "sub": "unseen messages go to the daily log"
+    },
+    "i60": {
+     "kind": "state",
+     "label": "idle 60 min"
+    },
+    "dropc": {
+     "kind": "mod",
+     "label": "drop the live context",
+     "sub": "no model call"
+    },
+    "sum": {
+     "kind": "mod",
+     "label": "summarize the older part",
+     "sub": "only past 30k tokens of stored text"
+    },
+    "gd": {
+     "kind": "note",
+     "label": "skipped while busy re-checked after every slow step once per pause"
+    },
+    "nextt": {
+     "kind": "mod",
+     "label": "next turn, cold start",
+     "sub": "“Conversation so far” + new message"
+    },
+    "nat": {
+     "kind": "mod",
+     "label": "the provider compacts by itself",
+     "sub": "Claude PreCompact hook · Codex check after a turn"
+    },
+    "nat2": {
+     "kind": "mod",
+     "label": "daily log, and a marker in the chat",
+     "sub": "no rotation · nothing closed"
+    },
+    "night": {
+     "kind": "mod",
+     "label": "02:00 · daily-compact",
+     "sub": "memory files rewritten"
+    },
+    "mr": {
+     "kind": "mod",
+     "label": "MemoryRestart",
+     "sub": "close idle · defer busy · warm recent"
+    },
+    "c1": {
+     "kind": "edge",
+     "label": "",
+     "from": "scan.b.42",
+     "to": "i10.t"
+    },
+    "c2": {
+     "kind": "edge",
+     "label": "",
+     "from": "i10.b",
+     "to": "i60.t"
+    },
+    "c3": {
+     "kind": "edge",
+     "label": "",
+     "from": "i10.r",
+     "to": "daily.l"
+    },
+    "c4": {
+     "kind": "edge",
+     "label": "",
+     "from": "i60.r",
+     "to": "dropc.l"
+    },
+    "c5": {
+     "kind": "edge",
+     "label": "",
+     "from": "dropc.b",
+     "to": "sum.t"
+    },
+    "c6": {
+     "kind": "edge",
+     "label": "",
+     "from": "sum.b",
+     "to": "nextt.t"
+    },
+    "refeed": {
+     "kind": "edge",
+     "label": "stored text, re-fed",
+     "from": "sql.r.88",
+     "to": "nextt.l.45"
+    },
+    "n1": {
+     "kind": "edge",
+     "label": "",
+     "from": "nat.r",
+     "to": "nat2.l"
+    },
+    "n2": {
+     "kind": "edge",
+     "label": "",
+     "from": "night.r",
+     "to": "mr.l"
+    }
+   },
+   "steps": [
+    {
+     "id": "10.1",
+     "caption": "Last complication: a conversation never closes. After every result the stream processor asks the adapter how full the context is and writes two numbers on the session row. That is all a turn does about size. Nothing there compacts, trims or checks a threshold.",
+     "show": [
+      "g",
+      "live",
+      "L1",
+      "L2",
+      "L3"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/stream-processor.ts:560-586",
+      "src/core/turn-finalizer.ts:211-214"
+     ]
+    },
+    {
+     "id": "10.2",
+     "caption": "Turns go by. The dialogue grows, and so does something it does not show: tool calls and their results. Those live only in the provider’s own session. The SQLite copy, the one a restart would re-read, carries the message text and nothing else.",
+     "show": [
+      "sql",
+      "S1",
+      "S2"
+     ],
+     "change": [
+      "g",
+      "L2",
+      "L3"
+     ],
+     "hide": [],
+     "focus": [
+      "L3",
+      "sql",
+      "S1",
+      "S2",
+      "g"
+     ],
+     "refs": [
+      "src/config.ts:126-133",
+      "src/db/yapa-history-reader.ts:546-555"
+     ]
+    },
+    {
+     "id": "10.3",
+     "caption": "Size is handled when a conversation goes quiet, not big. A scanner checks every session’s last activity each minute. After 10 idle minutes, its new messages are extracted into the daily log, so other conversations soon learn what this one settled. The context is untouched.",
+     "show": [
+      "scan",
+      "i10",
+      "daily",
+      "c1",
+      "c3"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/memory/consolidator.ts:300-323",
+      "src/config.ts:121-125",
+      "src/memory/consolidator.ts:365-370",
+      "src/config.ts:156-167"
+     ]
+    },
+    {
+     "id": "10.4",
+     "caption": "After 60 idle minutes the live context is dropped: resume points cleared, subprocess closed, gauge lowered to the stored text. Why an hour: the provider keeps the prompt cached that long. Past it, a turn would pay full price for every old tool result.",
+     "show": [
+      "i60",
+      "dropc",
+      "c2",
+      "c4"
+     ],
+     "change": [
+      "g",
+      "L1",
+      "L2",
+      "L3",
+      "live"
+     ],
+     "hide": [],
+     "focus": [
+      "i60",
+      "dropc",
+      "c4",
+      "live",
+      "L1",
+      "L2",
+      "L3",
+      "g"
+     ],
+     "refs": [
+      "src/config.ts:126-133",
+      "src/memory/consolidator.ts:495-520",
+      "src/memory/consolidator.ts:291-294"
+     ]
+    },
+    {
+     "id": "10.5",
+     "caption": "Past 30k tokens of stored text, its older part is replaced by a dated note, written by a background model and appended to earlier notes, never merged. The last 15k stay verbatim. It lands under a fresh session id, pointer flipped in one transaction.",
+     "show": [
+      "sum",
+      "c5"
+     ],
+     "change": [
+      "S1",
+      "S2",
+      "sql"
+     ],
+     "hide": [],
+     "focus": [
+      "sum",
+      "c5",
+      "sql",
+      "S1",
+      "S2"
+     ],
+     "refs": [
+      "src/memory/consolidator.ts:545-546",
+      "src/memory/consolidator.ts:560-573",
+      "src/config.ts:139-150",
+      "src/memory/consolidator.ts:640-673"
+     ]
+    },
+    {
+     "id": "10.6",
+     "caption": "This races with the user coming back. The scanner skips a conversation busy in any sense of chapter 3, and re-checks after each slow step: a summary call takes tens of seconds. If the user wrote meanwhile, nothing is changed; the next pause retries.",
+     "show": [
+      "gd"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [
+      "gd",
+      "scan",
+      "i10",
+      "i60"
+     ],
+     "refs": [
+      "src/memory/consolidator.ts:372-375",
+      "src/memory/consolidator.ts:470-477",
+      "src/memory/consolidator.ts:618-627"
+     ]
+    },
+    {
+     "id": "10.7",
+     "caption": "The next message cold-starts a session on a composite input: the stored text, then the new message. Only the model sees it; the transcript keeps the message alone. A conversation used in the last day was pre-warmed after the drop: it costs tokens, not seconds.",
+     "show": [
+      "nextt",
+      "c6",
+      "refeed"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [
+      "nextt",
+      "refeed",
+      "sql",
+      "S1",
+      "S2"
+     ],
+     "refs": [
+      "src/db/yapa-history-reader.ts:540-555",
+      "src/memory/consolidator.ts:479-488"
+     ]
+    },
+    {
+     "id": "10.8",
+     "caption": "Providers also compact by themselves, mid-turn. The orchestrator only reacts. A Claude hook before compaction, and a Codex check after each turn, send the stored transcript to the daily log and mark the chat. When Claude’s CLI compacts is not visible from this code.",
+     "show": [
+      "nat",
+      "nat2",
+      "n1"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/context-resolver.ts:292-318",
+      "src/core/context-resolver.ts:337-356",
+      "src/core/context-resolver.ts:359-381",
+      "src/adapters/codex-adapter.ts:909-939"
+     ]
+    },
+    {
+     "id": "10.9",
+     "caption": "Last reason to close: at 02:00 the daily compactor rewrites the agent’s memory files, part of every system prompt, so its sessions must restart. Idle ones close at once, busy ones at a 30 s sweep; those used in the last 24 h are re-warmed.",
+     "show": [
+      "night",
+      "mr",
+      "n2"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/startup/scheduled-work.ts:145-160",
+      "src/core/turn-finalizer.ts:303-308",
+      "src/core/orchestrator.ts:912-947",
+      "src/core/memory-restart.ts:48-70"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c11",
+   "title": "The whole picture",
+   "elements": {
+    "browser": {
+     "kind": "ext",
+     "label": "Browser",
+     "sub": "web app"
+    },
+    "orch": {
+     "kind": "solid",
+     "label": "Orchestrator"
+    },
+    "adapter": {
+     "kind": "ext",
+     "label": "LLM adapter",
+     "sub": "Claude Agent SDK Codex · Gemini"
+    },
+    "chan": {
+     "kind": "box",
+     "label": "API channel",
+     "sub": "WebSocket"
+    },
+    "accept": {
+     "kind": "mod",
+     "label": "Accept",
+     "sub": "session, receipt"
+    },
+    "db": {
+     "kind": "store",
+     "label": "SQLite",
+     "sub": "messages · markers"
+    },
+    "queue": {
+     "kind": "mod",
+     "label": "Session queue",
+     "sub": "one turn at a time"
+    },
+    "resolve": {
+     "kind": "mod",
+     "label": "Context resolver",
+     "sub": "model, prompt, tools"
+    },
+    "enrich": {
+     "kind": "mod",
+     "label": "Preprocessor",
+     "sub": "clock · recall"
+    },
+    "stream": {
+     "kind": "mod",
+     "label": "Stream processor",
+     "sub": "consume · route"
+    },
+    "final": {
+     "kind": "mod",
+     "label": "Turn finalizer",
+     "sub": "side effects"
+    },
+    "sched": {
+     "kind": "ext",
+     "label": "Scheduler",
+     "sub": "skills, reminders, jobs"
+    },
+    "ev": {
+     "kind": "ext",
+     "label": "Results and events",
+     "sub": "finished jobs · widgets"
+    },
+    "boot": {
+     "kind": "ext",
+     "label": "Boot recovery"
+    },
+    "b2": {
+     "kind": "tok",
+     "label": "ch 2 · seven guards"
+    },
+    "b3": {
+     "kind": "tok",
+     "label": "ch 3 · slot, call hold"
+    },
+    "b6": {
+     "kind": "tok",
+     "label": "ch 6, 7 · ladder, fast path"
+    },
+    "b5": {
+     "kind": "tok",
+     "label": "ch 5 · envelope"
+    },
+    "b5b": {
+     "kind": "tok",
+     "label": "ch 5 · buffer, gate"
+    },
+    "b8": {
+     "kind": "tok",
+     "label": "ch 8 · seven exits"
+    },
+    "scan": {
+     "kind": "mod",
+     "label": "Idle scanner",
+     "sub": "context drop, summary · ch 10"
+    },
+    "shut": {
+     "kind": "mod",
+     "label": "Shutdown, then boot",
+     "sub": "drain, then recovery · ch 9"
+    },
+    "rules": {
+     "kind": "code",
+     "label": "1 disk before model 2 one turn per conversation 3 hold output until judged 4 always reach the finalizer 5 never replay a side effect"
+    },
+    "e_in": {
+     "kind": "edge",
+     "label": "frame",
+     "from": "browser.r.30",
+     "to": "chan.l.30"
+    },
+    "e_trig": {
+     "kind": "edge",
+     "label": "onTrigger(trigger)",
+     "from": "chan.r.30",
+     "to": "accept.l"
+    },
+    "e_rcpt": {
+     "kind": "edge",
+     "label": "write first",
+     "from": "accept.b",
+     "to": "db.t.38"
+    },
+    "e_q": {
+     "kind": "edge",
+     "label": "",
+     "from": "accept.r",
+     "to": "queue.l"
+    },
+    "e_res": {
+     "kind": "edge",
+     "label": "",
+     "from": "queue.r",
+     "to": "resolve.l"
+    },
+    "e_enr": {
+     "kind": "edge",
+     "label": "",
+     "from": "resolve.r",
+     "to": "enrich.l"
+    },
+    "e_run": {
+     "kind": "edge",
+     "label": "adapter.run(trigger, context)",
+     "from": "enrich.r",
+     "to": "adapter.t"
+    },
+    "e_out": {
+     "kind": "edge",
+     "label": "AgentOutput…",
+     "from": "adapter.b",
+     "to": "stream.r"
+    },
+    "e_back": {
+     "kind": "edge",
+     "label": "channel.send(sessionKey, output)",
+     "from": "stream.b",
+     "to": "chan.b"
+    },
+    "e_reply": {
+     "kind": "edge",
+     "label": "chunks",
+     "from": "chan.l.72",
+     "to": "browser.r.72"
+    },
+    "e_fin": {
+     "kind": "edge",
+     "label": "",
+     "from": "stream.l",
+     "to": "final.r"
+    },
+    "e_persist": {
+     "kind": "edge",
+     "label": "close marker",
+     "from": "final.l",
+     "to": "db.r"
+    },
+    "w1": {
+     "kind": "edge",
+     "label": "",
+     "from": "sched.r",
+     "to": "accept.l.25"
+    },
+    "w2": {
+     "kind": "edge",
+     "label": "",
+     "from": "ev.r",
+     "to": "accept.l.25"
+    },
+    "w3": {
+     "kind": "edge",
+     "label": "",
+     "from": "boot.b",
+     "to": "queue.t.52"
+    },
+    "w4": {
+     "kind": "edge",
+     "label": "",
+     "from": "scan.l",
+     "to": "orch.r.82.6"
+    },
+    "w5": {
+     "kind": "edge",
+     "label": "",
+     "from": "shut.l",
+     "to": "orch.r.96.2"
+    }
+   },
+   "steps": [
+    {
+     "id": "11.1",
+     "caption": "This is where chapter 1 stopped: one typed message, six modules, one loop. Everything since was a reason this drawing is too simple. The next three steps put those reasons back on the same drawing, each where it acts; nothing below is new.",
+     "show": [
+      "browser",
+      "orch",
+      "adapter",
+      "chan",
+      "accept",
+      "db",
+      "queue",
+      "resolve",
+      "enrich",
+      "stream",
+      "final",
+      "e_in",
+      "e_trig",
+      "e_rcpt",
+      "e_q",
+      "e_res",
+      "e_enr",
+      "e_run",
+      "e_out",
+      "e_back",
+      "e_reply",
+      "e_fin",
+      "e_persist"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:378-387"
+     ]
+    },
+    {
+     "id": "11.2",
+     "caption": "Who else comes in. Scheduled work, finished jobs, widget and agent events all enter through handle(), like a typed message, in the same Trigger shape. One thing does not: the turns boot rebuilds from markers go straight into the queue, since they were already accepted.",
+     "show": [
+      "sched",
+      "ev",
+      "boot",
+      "w1",
+      "w2",
+      "w3"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [
+      "sched",
+      "ev",
+      "boot",
+      "w1",
+      "w2",
+      "w3",
+      "accept",
+      "queue"
+     ],
+     "refs": [
+      "src/core/orchestrator.ts:366-376",
+      "src/core/trigger-preprocessor.ts:72-90",
+      "src/core/orchestrator.ts:1011-1021"
+     ]
+    },
+    {
+     "id": "11.3",
+     "caption": "What each module really does. Accept is seven guards and a write. The queue is a promise chain plus one durable slot plus a call hold. The resolver is a four-rung ladder, and for glasses a router in front of it.",
+     "show": [
+      "b2",
+      "b3",
+      "b6"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [
+      "b2",
+      "b3",
+      "b6",
+      "accept",
+      "queue",
+      "resolve"
+     ],
+     "refs": [
+      "src/core/orchestrator.ts:388-506",
+      "src/core/session-work-queue.ts:129-138",
+      "src/core/context-resolver.ts:113-118"
+     ]
+    },
+    {
+     "id": "11.4",
+     "caption": "The preprocessor wraps untyped input; the stream processor holds its output until a gate has judged it; and the finalizer is one of seven exits.",
+     "show": [
+      "b5",
+      "b5b",
+      "b8"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [
+      "b5",
+      "b5b",
+      "b8",
+      "enrich",
+      "stream",
+      "final"
+     ],
+     "refs": [
+      "src/core/trigger-preprocessor.ts:100-113",
+      "src/core/stream-processor.ts:304-330",
+      "src/core/turn-outcomes.ts:1-13"
+     ]
+    },
+    {
+     "id": "11.5",
+     "caption": "What acts between turns. The idle scanner closes quiet sessions and rewrites what they restart from. The shutdown drains the queue and leaves the rest as rows for the next boot. The scanner never touches a busy conversation; the shutdown gives it a minute.",
+     "show": [
+      "scan",
+      "shut",
+      "w4",
+      "w5"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [
+      "scan",
+      "shut",
+      "w4",
+      "w5",
+      "db"
+     ],
+     "refs": [
+      "src/memory/consolidator.ts:372-375",
+      "src/core/shutdown.ts:124-139",
+      "src/core/session-work-queue.ts:208-240"
+     ]
+    },
+    {
+     "id": "11.6",
+     "caption": "Five rules explain most of this code: the message is on disk before a model hears of it; a conversation runs one turn at a time; output nobody asked for is held until judged; every turn reaches its finalizer; and no side effect runs twice.",
+     "show": [
+      "rules"
+     ],
+     "change": [],
+     "hide": [],
+     "focus": [],
+     "refs": [
+      "src/core/orchestrator.ts:422-441",
+      "src/core/session-work-queue.ts:129-138",
+      "src/core/stream-processor.ts:304-330",
+      "src/core/orchestrator.ts:516-524",
+      "src/core/turn-outcomes.ts:178-184"
+     ]
+    }
+   ]
+  }
+ ]
+}

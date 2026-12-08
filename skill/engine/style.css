@@ -106,6 +106,7 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
 .k-tok.s-err { background: var(--red); }
 .k-tok.s-ghost { background: #fff; border: 1.4px dashed var(--accent); box-shadow: none; }
 .k-tok.s-ghost .nl { color: var(--accent) !important; }
+.k-tok.link .nl::after { content: none; }
 
 /* states */
 .s-hot { border-color: var(--accent); background: var(--tint); }
