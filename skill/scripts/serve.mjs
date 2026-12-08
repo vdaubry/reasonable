@@ -1,6 +1,6 @@
 // Serves the walkthroughs with a chat: click a box, an arrow or the caption and ask. No dependencies.
 //
-//   node serve.mjs <OUT> [--src <repo>] [--port 4173] [--model sonnet]
+//   node serve.mjs <OUT> [--src <repo>] [--port 4173] [--model sonnet] [--effort low]
 //   node serve.mjs --mount /a=<OUT>,src=<repo> --mount /b=<OUT>,remote=<host>:<repo>[,claude=<path there>] …
 //                                              several projects on one server; remote = the repository is on another machine (ssh)
 //
@@ -13,7 +13,7 @@ import http from 'node:http'; import fs from 'node:fs'; import path from 'node:p
 import { loadDoc, fold, strip, words, ENGINE } from './load.mjs';
 
 const args = process.argv.slice(2), opt = (name, dflt) => { const i = args.indexOf('--' + name); return i >= 0 ? args.splice(i, 2)[1] : dflt; };
-const PORT = +opt('port', 4173), MODEL = opt('model', 'sonnet'), CLAUDE = opt('claude', 'claude'), SRC = opt('src', '.');
+const PORT = +opt('port', 4173), MODEL = opt('model', 'sonnet'), EFFORT = opt('effort', 'low'), CLAUDE = opt('claude', 'claude'), SRC = opt('src', '.');
 const mounts = [];
 for (let m; (m = opt('mount')); ) {
   const [head, ...rest] = m.split(','), [prefix, out] = head.split('='), o = Object.fromEntries(rest.map(kv => kv.split('=')));
@@ -32,7 +32,7 @@ How to answer
 - The first sentence is the answer. No preamble, no "let me look", no recap of the question.
 - Then at most two short paragraphs of what the reader needs to believe it: the condition, the order, the exception. 50 to 110 words in all. No headings, no tables; a list only when the answer is a list.
 - Write for someone reading, not searching. Say what the code does in plain words ("after ten idle minutes", not the name of the constant). At most three identifiers in the whole answer, each in \`backticks\`, each one the reader would actually search for.
-- Ground every claim in code. The excerpts you are given are the starting point; when they are not enough, read or search the repository (Read, Grep, Glob), one or two hops, then answer. Do not explore further than the question needs. Before you search, write nothing.
+- Ground every claim in code. The excerpts you are given are the starting point; when they are not enough, read or search the repository (Read, Grep, Glob), one or two hops, then answer. Do not explore further than the question needs. Never announce what you are about to do: search first, write the whole answer after.
 - If the code does not say, say so in one sentence. Never guess, and never present a guess as a finding.
 - End with one line: "Sources: path:line, path:line" (at most four, only lines you actually read).
 - You can point at what is on the reader's screen: write [the label](el:ID) with an id from the "On screen" list, or [step 3.2](step:3.2) to send them to a step. Use it when the answer is about another element on screen, at most twice.
@@ -79,17 +79,23 @@ function screen(doc, step, element) {
 const run = (cmd, argv, input) => new Promise(ok => { const p = execFile(cmd, argv, { encoding: 'utf8', maxBuffer: 1 << 24, timeout: 8000 }, (err, out) => ok(err ? '' : out)); if (input != null) p.stdin.end(input); });
 const q = s => `'${String(s).replace(/'/g, `'\\''`)}'`;
 async function excerpts(mount, dir, refs, meta) {
+  const cited = refs.map(r => REF.exec(r)).map(([, base, file, a, b]) => ({ key: (base || '') + file, base, file, spec: file === 'spec' && !base, from: +a, to: Math.min(+(b || a), +a + 59) }));
+  const files = new Map(cited.map(c => [c.key, c])), text = new Map(), specFile = path.join(dir, meta.spec || 'spec.md');
+  const code = [...files.values()].filter(c => !c.spec);
+  if (mount.remote && code.length) {   // one connection for all the files
+    const [host, repo] = mount.remote.split(':'), mark = '@@@walkthrough-file ';
+    const out = await run('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=6', host, `cd ${q(repo)} && ${code.map((c, i) => `echo ${q(mark + i)}; ${c.base ? `git show ${q(meta.base + ':' + c.file)}` : `cat -- ${q(c.file)}`} 2>/dev/null; echo`).join('; ')}`]);
+    out.split(mark).slice(1).forEach(part => { const n = part.indexOf('\n'); text.set(code[+part.slice(0, n)].key, part.slice(n + 1)); });
+  } else for (const c of code) {
+    if (c.base) text.set(c.key, await run('git', ['-C', mount.src, 'show', `${meta.base}:${c.file}`]));
+    else { const f = path.resolve(mount.src, c.file); if (f.startsWith(mount.src + path.sep) && fs.existsSync(f)) text.set(c.key, fs.readFileSync(f, 'utf8')); }
+  }
+  if (files.has('spec') && fs.existsSync(specFile)) text.set('spec', fs.readFileSync(specFile, 'utf8'));
   const parts = [];
-  for (const r of refs) {
-    const [, base, file, a, b] = REF.exec(r), from = +a, to = Math.min(+(b || a), from + 59);
-    let text;
-    if (file === 'spec' && !base) text = fs.existsSync(path.join(dir, meta.spec || 'spec.md')) ? fs.readFileSync(path.join(dir, meta.spec || 'spec.md'), 'utf8') : '';
-    else if (mount.remote) { const [host, repo] = mount.remote.split(':'); text = await run('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=6', host, `cd ${q(repo)} && ${base ? `git show ${q(meta.base + ':' + file)}` : `cat -- ${q(file)}`}`]); }
-    else if (base) text = await run('git', ['-C', mount.src, 'show', `${meta.base}:${file}`]);
-    else { const f = path.resolve(mount.src, file); text = f.startsWith(mount.src + path.sep) && fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : ''; }
-    if (!text) continue;
-    const L = text.split('\n').slice(from - 1, to).map((l, i) => `${String(from + i).padStart(5)}  ${l.length > 180 ? l.slice(0, 180) + ' …' : l}`);
-    parts.push(`--- ${base ? `BEFORE the change (commit ${meta.base}) ` : ''}${file === 'spec' && !base ? 'the specification' : file}:${from}-${to}\n${L.join('\n')}`);
+  for (const c of cited) {
+    if (!text.get(c.key)) continue;
+    const L = text.get(c.key).split('\n').slice(c.from - 1, c.to).map((l, i) => `${String(c.from + i).padStart(5)}  ${l.length > 180 ? l.slice(0, 180) + ' …' : l}`);
+    parts.push(`--- ${c.spec ? 'the specification' : c.base ? `BEFORE the change (commit ${meta.base}), ${c.file}` : c.file}:${c.from}-${c.to}\n${L.join('\n')}`);
     if (parts.join('\n').length > 14000) break;
   }
   return parts.join('\n\n');
@@ -110,14 +116,14 @@ async function chat(req, res, mount, dir) {
   try {
     const S = screen(walkthrough(dir), ask.step, ask.element ? String(ask.element) : ''), code = await excerpts(mount, dir, S.refs, S.meta);
     const prompt = `${S.text}${code ? `\n\nThe code these steps cite:\n\n${code}` : ''}\n\nThe reader asks: ${question}`;
-    const argv = ['-p', '--model', MODEL, '--tools', 'Read,Grep,Glob', '--strict-mcp-config', '--setting-sources', '', '--system-prompt', RULES,
+    const argv = ['-p', '--model', MODEL, ...(EFFORT ? ['--effort', EFFORT] : []), '--tools', 'Read,Grep,Glob', '--strict-mcp-config', '--setting-sources', '', '--system-prompt', RULES,
       '--output-format', 'stream-json', '--verbose', '--include-partial-messages', ...(session ? ['--resume', session] : [])];
     if (mount.remote) { const [host, repo] = mount.remote.split(':'); child = spawn('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=6', host, `cd ${q(repo)} && exec ${mount.claude || CLAUDE} ${argv.map(q).join(' ')}`]); }
     else child = spawn(CLAUDE, argv, { cwd: mount.src });
     timer = setTimeout(() => { send({ t: 'error', text: 'No answer after three minutes.' }); child.kill('SIGKILL'); }, 180000);
     res.on('close', () => { if (!done) child.kill('SIGKILL'); });
     child.stdin.end(prompt);
-    let buf = '', err = '', answered = false;
+    let buf = '', err = '', answered = false; const said = [];   // the text of every turn: a model sometimes starts its answer before it searches
     child.stderr.on('data', d => { err = (err + d).slice(-600); });
     child.stdout.on('data', d => {
       buf += d; let i;
@@ -125,9 +131,9 @@ async function chat(req, res, mount, dir) {
         let m; try { m = JSON.parse(buf.slice(0, i)); } catch { m = null; } buf = buf.slice(i + 1); if (!m) continue;
         const ev = m.type === 'stream_event' && !m.parent_tool_use_id ? m.event : null;
         if (ev?.type === 'content_block_delta' && ev.delta?.type === 'text_delta') send({ t: 'delta', text: ev.delta.text });
-        else if (ev?.type === 'message_start') send({ t: 'turn' });   // text written before a search is not the answer: the page clears it
-        else if (m.type === 'assistant') for (const b of m.message?.content || []) { if (b.type === 'tool_use') { const i = b.input || {}; send({ t: 'tool', text: b.name === 'Read' ? `reading ${path.relative(mount.remote ? mount.remote.split(':')[1] : mount.src, i.file_path || '') || i.file_path}` : `searching ${i.pattern || ''}`.slice(0, 90) }); } }
-        else if (m.type === 'result') { answered = true; m.is_error ? send({ t: 'error', text: String(m.result || 'The answer failed.').slice(0, 300) }) : send({ t: 'done', text: m.result, session: m.session_id, ms: Date.now() - t0, cost: m.total_cost_usd, turns: m.num_turns }); }
+        else if (ev?.type === 'message_start') send({ t: 'turn' });
+        else if (m.type === 'assistant' && !m.parent_tool_use_id) for (const b of m.message?.content || []) { if (b.type === 'text' && b.text.trim()) said.push(b.text.trim()); if (b.type === 'tool_use') { const i = b.input || {}; send({ t: 'tool', text: b.name === 'Read' ? `reading ${path.relative(mount.remote ? mount.remote.split(':')[1] : mount.src, i.file_path || '') || i.file_path}` : `searching ${i.pattern || ''}`.slice(0, 90) }); } }
+        else if (m.type === 'result') { answered = true; m.is_error ? send({ t: 'error', text: String(m.result || 'The answer failed.').slice(0, 300) }) : send({ t: 'done', text: said.join('\n\n') || m.result, session: m.session_id, ms: Date.now() - t0, cost: m.total_cost_usd, turns: m.num_turns }); }
       }
     });
     child.on('error', e => { send({ t: 'error', text: `Could not start ${CLAUDE}: ${e.code || e.message}` }); finish(); });

@@ -163,8 +163,8 @@
         while ((i = buf.indexOf('\n')) >= 0) {
           const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1);
           if (m.t === 'delta') { raw += m.text; if (raw.trim()) act.hidden = true; paint(); }
-          else if (m.t === 'turn') { raw = ''; }
-          else if (m.t === 'tool') { raw = ''; body.innerHTML = ''; act.hidden = false; act.textContent = m.text; }
+          else if (m.t === 'turn') { if (raw.trim()) raw = raw.trimEnd() + '\n\n'; }
+          else if (m.t === 'tool') { act.hidden = false; act.textContent = m.text; }
           else if (m.t === 'done') { final = m; session = m.session || session; }
           else if (m.t === 'error') throw new Error(m.text);
         }

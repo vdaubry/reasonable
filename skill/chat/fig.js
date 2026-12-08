@@ -53,10 +53,20 @@
       const gap = down ? (text ? 66 : 50) : Math.max(70, text * 7.8 + 50);
       gaps[r] = { from: m + size, to: m + size + gap }; m += size + gap;
     });
-    // several arrows on one side of a box are spread along it, in the order of what they lead to
-    const mid = n => n[C] + n[cs] / 2;
-    for (const n of nodes) for (const [end, list] of [['a', fwd.filter(e => e.chain[0] === n)], ['b', fwd.filter(e => e.chain.at(-1) === n)]])
-      list.sort((x, y) => mid(end === 'a' ? x.chain[1] : x.chain.at(-2)) - mid(end === 'a' ? y.chain[1] : y.chain.at(-2))).forEach((e, i) => { e[end] = n[C] + n[cs] * (i + 1) / (list.length + 1); });
+    const mid = n => n[C] + n[cs] / 2, along = (n, list, i) => n[C] + n[cs] * (i + 1) / (list.length + 1);
+    // where arrows reach a box: those that come from one side take that side, the one from furthest away nearest the middle, so none cross
+    for (const n of nodes) {
+      const list = fwd.filter(e => e.chain.at(-1) === n), near = e => -e.chain[0].r, left = e => mid(e.chain.at(-2)) < mid(n) - 1, right = e => mid(e.chain.at(-2)) > mid(n) + 1;
+      [...list.filter(left).sort((x, y) => near(x) - near(y)), ...list.filter(e => !left(e) && !right(e)), ...list.filter(right).sort((x, y) => near(y) - near(x))].forEach((e, i) => { e.b = along(n, list, i); });
+    }
+    // an arrow that jumps ranks runs straight in line with its arrival point when nothing stands there
+    for (const e of fwd) {
+      const slots = e.chain.slice(1, -1); if (!slots.length) continue;
+      const free = slots.every(d => ranks[d.r].every(o => o.slot || e.b < o[C] - 14 || e.b > o[C] + o[cs] + 14));
+      if (free) slots.forEach(d => { d[C] = e.b - d[cs] / 2; });
+    }
+    // where arrows leave a box: in the order of where they go next
+    for (const n of nodes) { const list = fwd.filter(e => e.chain[0] === n), next = e => e.chain.length > 2 ? mid(e.chain[1]) : e.b; list.sort((x, y) => next(x) - next(y)).forEach((e, i) => { e.a = along(n, list, i); }); }
     const pt = (mm, cc) => down ? [cc, mm] : [mm, cc], P = Object.fromEntries(nodes.map(n => [n.id, n])), E = [];
     const named = (n, end) => fwd.filter(e => e.l && (end === 'a' ? e.chain[0] : e.chain.at(-1)) === n).length;
     for (const e of fwd) {
