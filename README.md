@@ -54,12 +54,13 @@ cut (by product domain, by who uses it, by stage of the main flow). It starts fr
 documentation and falls back to a light survey of the tree; it does not read implementations. It
 writes, under `walkthroughs/` in the project (another folder can be named):
 
-- `map.json`: groups and areas (id, title, one line, parts, paths, entry files, what it relies on).
+- `map.json`: groups and areas (id, title, one line, paths, entry files, what it relies on).
   An area is the unit of documentation: one canonical walkthrough per area, regenerated in place;
   never one document per question.
-- `index.html`: the map page, one screen, nothing animated. Every area shows its measured size
-  (files, lines). Pointing at an area highlights what it relies on; selecting it opens its
-  walkthrough, or gives the command that builds it.
+- `index.html`: the map page, a treemap on one screen. A block per group, a cell per area, surface =
+  measured lines of code, with what is inside each area drawn as texture. Pointing at an area names
+  its contents and what it relies on; selecting it opens its walkthrough, or gives the command that
+  builds it.
 
 **walkthrough \<area\>** researches the area in the code, writes a storyboard, authors the content,
 builds, looks at screenshots of every step and fixes them, spot-checks the claims, and leaves a

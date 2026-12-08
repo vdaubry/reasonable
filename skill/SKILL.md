@@ -70,7 +70,9 @@ These are the product. A walkthrough that breaks one of them has failed, whateve
 
 Goal: one picture of the whole project that a newcomer reads in a minute. It names the main areas,
 the way a team member would at a whiteboard ("payments, accounts, messaging, back office"), grouped
-on one screen. Nothing is animated and nothing is explained step by step: a map is cartography, not a
+on one screen. The page is a treemap: one block per group, one cell per area, each cell's surface
+its lines of code. The script measures the sizes and draws what is inside each area; you only name
+and place the areas. Nothing is animated and nothing is explained step by step: a map is cartography, not a
 walkthrough. Each area is the unit of documentation: it gets one walkthrough, built on request.
 
 The rules above about steps and captions are for walkthroughs. Of them, the map keeps 1, 7, 8 and 9.
@@ -107,15 +109,12 @@ The rules above about steps and captions are for walkthroughs. Of them, the map 
          "areas": [
            { "id": "scheduler", "title": "Scheduler",
              "line": "What it is for, in 14 words at most.",
-             "parts": ["cron jobs", "reminders", "boot jobs"],
              "walkthrough": "How a scheduled job becomes a run",
              "paths": ["src/scheduler/"],
              "entry": ["src/scheduler/scheduler.ts", "docs/scheduler.md"],
              "uses": ["orchestrator", "state"] } ] } ] }
    ```
    - `id`: a short lowercase folder name. `title`: 4 words at most.
-   - `parts`: up to five names of what is inside, three words each at most. They are what makes an
-     area recognisable ("charges, refunds, disputes"). Use the project's own names.
    - `walkthrough`: the question its walkthrough will answer.
    - `paths`: the folders (ending in `/`) or files that belong to the area. Every tracked file goes
      to the area with the longest matching path; the script counts files and lines from them.
@@ -133,8 +132,8 @@ The rules above about steps and captions are for walkthroughs. Of them, the map 
    areas cover less than 70% of the code that is not in `ignore`. It prints the size of every area
    and the largest folders assigned to nothing: give each of those to an area, or to `ignore`. An
    area far larger than the others is usually two areas; one of a few hundred lines is usually a
-   part of another. Open `map.png` and `map-focus.png`. The map must fit one screen with every text
-   whole (the script reports what does not fit). Check that a person who knows the project would
+   part of another. Open `map.png` and `map-focus.png`. Every area must have room for its name (the
+   script reports those that do not: shorten the title, or merge a very small area into a neighbour). Check that a person who knows the project would
    recognise it, and that nothing they would name first is missing.
 
 5. **Report** to the user: where the page is (`OUT/index.html`, it opens from disk); the groups and

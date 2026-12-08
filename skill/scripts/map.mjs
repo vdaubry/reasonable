@@ -29,7 +29,6 @@ for (const a of areas) {
   if (ids.has(a.id)) problems.push(`${w}: id used twice`); ids.add(a.id);
   need(w, a, 'title', 4); need(w, a, 'line', 14); need(w, a, 'walkthrough', 14);
   if (!a.paths?.length) problems.push(`${w}: "paths" is missing`);
-  if ((a.parts || []).length > 5 || (a.parts || []).some(x => nwords(x) > 3)) problems.push(`${w}: "parts" lists at most five names of at most three words`);
   if (!a.entry?.length || a.entry.length > 5) problems.push(`${w}: "entry" lists one to five files`);
 }
 for (const a of areas) for (const u of a.uses || []) if (!ids.has(u) || u === a.id) problems.push(`area "${a.id}": uses "${u}", which is not another area`);
@@ -48,15 +47,22 @@ const lines = f => {
 };
 const match = (f, p) => p.endsWith('/') ? f.startsWith(p) : f === p || f.startsWith(p + '/');
 const size = new Map(areas.map(a => [a.id, { files: 0, lines: 0 }])), ignored = new Map((map.ignore || []).map(p => [p, 0])), loose = new Map();
-const hit = new Set();
+const hit = new Set(), inside = new Map(areas.map(a => [a.id, new Map()]));
+const TEST = /(^|\/)(__tests__|tests?|spec)\/|\.(test|spec)\.[a-z]+$/;
 let mapped = 0, unmapped = 0;
 for (const f of files) {
   if (f.startsWith(outRel) || NOT_CODE.test(f)) continue;
   const n = lines(f); if (n < 0) continue;
-  let best = null, len = -1;
-  for (const a of areas) for (const p of a.paths || []) if (match(f, p) && p.length > len) { best = a; len = p.length; hit.add(a.id + ' ' + p); }
+  let best = null, len = -1, via = '';
+  for (const a of areas) for (const p of a.paths || []) if (match(f, p) && p.length > len) { best = a; len = p.length; via = p; hit.add(a.id + ' ' + p); }
   const ign = (map.ignore || []).filter(p => match(f, p)).sort((x, y) => y.length - x.length)[0];
-  if (best && !(ign && ign.length > len)) { const s = size.get(best.id); s.files++; s.lines += n; mapped += n; }
+  if (best && !(ign && ign.length > len)) {
+    const s = size.get(best.id); s.files++; s.lines += n; mapped += n;
+    // what is inside the area: its paths when it has several, else the first level under its path; tests apart
+    const rest = f.slice(via.length).replace(/^\//, ''), first = rest.split('/')[0] + (rest.includes('/') ? '/' : '');
+    const key = TEST.test(f) ? 'tests' : best.paths.length > 2 || !rest ? via.replace(/\/$/, '').split('/').pop() + (via.endsWith('/') ? '/' : '') : first;
+    const m = inside.get(best.id); m.set(key, (m.get(key) || 0) + n);
+  }
   else if (ign) ignored.set(ign, ignored.get(ign) + n);
   else { unmapped += n; const dir = f.split('/').slice(0, 2).join('/') + (f.split('/').length > 2 ? '/' : ''); loose.set(dir, (loose.get(dir) || 0) + n); }
 }
@@ -83,9 +89,11 @@ if (problems.length) { console.log(`map failed: ${problems.length} problem(s). N
 const esc = s => String(s || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const ign = [...ignored].filter(([, n]) => n).sort((x, y) => y[1] - x[1]);
 const off = [...ign.slice(0, 4).map(([p, n], i) => `${p} ${k(n)}${i ? '' : ' lines'}`), ...(ign.length > 4 ? [`${ign.length - 4} more`] : []), ...(unmapped ? [`not assigned to an area: ${Math.round((1 - cover) * 100)}%`] : [])];
+const kids = id => { const all = [...inside.get(id)].sort((x, y) => y[1] - x[1]), top = all.slice(0, 7), rest = all.slice(7);
+  return rest.length ? [...top, [`${rest.length} more`, rest.reduce((n, r) => n + r[1], 0)]] : top; };
 const data = { project: map.project, commit: map.commit, by: map.by, intro: map.intro, off: off.length ? 'Off the map: ' + off.join(' · ') : '',
   total: { files: [...size.values()].reduce((n, s) => n + s.files, 0), lines: mapped },
-  groups: groups.map(g => ({ title: g.title, line: g.line, areas: g.areas.map(a => ({ id: a.id, title: a.title, line: a.line, walkthrough: a.walkthrough, parts: a.parts || [], paths: a.paths, uses: a.uses || [], ...size.get(a.id), built: fs.existsSync(path.join(OUT, a.id, 'index.html')) })) })) };
+  groups: groups.map(g => ({ title: g.title, line: g.line, areas: g.areas.map(a => ({ id: a.id, title: a.title, line: a.line, walkthrough: a.walkthrough, paths: a.paths, kids: kids(a.id), uses: a.uses || [], ...size.get(a.id), built: fs.existsSync(path.join(OUT, a.id, 'index.html')) })) })) };
 fs.writeFileSync(path.join(OUT, 'index.html'), fs.readFileSync(path.join(HERE, '../map/template.html'), 'utf8')
   .replaceAll('{{PROJECT}}', esc(map.project)).replaceAll('{{TAGLINE}}', esc(map.tagline)).replace('/*DATA*/null', () => JSON.stringify(data).replace(/</g, '\\u003c')));
 console.log(`wrote ${path.relative('.', path.join(OUT, 'index.html'))}`);
@@ -101,7 +109,7 @@ if (SHOOT) {
     await shot(path.join(SHOOT, 'map-focus.png'));
     const over = await evaluate('MAP.overflow()');
     console.log(`shots: ${path.join(SHOOT, 'map.png')} and map-focus.png (pointing at "${busiest}")`);
-    console.log(over.length ? 'FAIL  text does not fit its tile: ' + over.join(', ') + ' (shorten titles, lines or parts, or merge areas)' : 'tiles: every text fits');
+    console.log(over.length ? 'FAIL  no room for the name of: ' + over.join(', ') + ' (shorten the title, or merge the area into a neighbour)' : 'areas: every name fits');
     console.log(logs.length ? 'console:\n  ' + [...new Set(logs)].join('\n  ') : 'console: clean');
     if (over.length) process.exitCode = 1;
   });
