@@ -26,10 +26,8 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
 #plot .mono { font-family: var(--mono); letter-spacing: -.02em; }
 .area { cursor: pointer; transition: opacity .25s; }
 .area .edge { fill: none; stroke: transparent; stroke-width: 2.5; transition: stroke .2s; }
-.area .kid text { opacity: 0; transition: opacity .25s; }
 .area.built .edge { stroke: var(--ink); stroke-width: 1.6; }
 .area.me .edge { stroke: var(--ink); stroke-width: 2.5; }
-.area.me .kid text { opacity: .78; }
 #plot.focus .area:not(.me):not(.rel) { opacity: .28; }
 
 #cap { position: absolute; left: 0; top: 780px; width: 1600px; height: 120px; padding: 14px 48px 0 48px; border-top: 1px solid var(--line); background: var(--bg); }
@@ -89,7 +87,7 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
       areas.set(a.id, { ...a, group: g.title }); els.set(a.id, n);
       const x = R.x + 2, y = R.y + 2, w = R.w - 4, h = R.h - 4, name = a.title + (a.built ? ' ↗' : '');
       el(n, 'rect', { x, y, width: w, height: h, rx: 7, fill: tint(hue, .26) });
-      // what is inside, as texture: named only while the area is pointed at
+      // what is inside, as unnamed texture: how many pieces the area is made of, and how unequal they are
       // the name: one line, else smaller, else on two lines; an area with no room for it is reported by the checks
       const words = name.split(' '), cut = Math.ceil(words.length / 2), two = [words.slice(0, cut).join(' '), words.slice(cut).join(' ')];
       const label = name.length * 8.4 + 20 < w ? { size: 15, lines: [name] } : name.length * 7.3 + 18 < w ? { size: 13, lines: [name] }
@@ -98,7 +96,6 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
       if (h > head + 40 && w > 70 && a.kids.length > 1) for (const c of squarify(a.kids.map(([t, v]) => ({ t, v: Math.max(1, v) })).sort(bySize), x + 5, y + head, w - 10, h - head - 5)) {
         const kid = el(n, 'g', { class: 'kid' });
         el(kid, 'rect', { x: c.x + 1.5, y: c.y + 1.5, width: Math.max(0, c.w - 3), height: Math.max(0, c.h - 3), rx: 4, fill: tint(hue, .42) });
-        if (c.t.length * 6.9 + 14 < c.w && c.h > 22) el(kid, 'text', { x: c.x + 8, y: c.y + 17, 'font-size': 11.5, class: 'mono' }, c.t);
       }
       if (label && h > 26) {
         label.lines.forEach((t, i) => el(n, 'text', { x: x + 11, y: y + 21 + i * 16, 'font-size': label.size, 'font-weight': 640 }, t));

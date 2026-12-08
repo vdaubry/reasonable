@@ -68,68 +68,89 @@ These are the product. A walkthrough that breaks one of them has failed, whateve
 
 ## Procedure 1: map
 
-Goal: one picture of the whole project that a newcomer reads in a minute. It names the main areas,
-the way a team member would at a whiteboard ("payments, accounts, messaging, back office"), grouped
-on one screen. The page is a treemap: one block per group, one cell per area, each cell's surface
+Goal: one picture of the whole project that a newcomer reads in a minute. It names the main areas
+the way the project's own people do, grouped on one screen. The page is a treemap: one block per group, one cell per area, each cell's surface
 its lines of code. The script measures the sizes and draws what is inside each area; you only name
 and place the areas. Nothing is animated and nothing is explained step by step: a map is cartography, not a
 walkthrough. Each area is the unit of documentation: it gets one walkthrough, built on request.
 
 The rules above about steps and captions are for walkthroughs. Of them, the map keeps 1, 7, 8 and 9.
 
-1. **Use what already exists. Do not explore the whole codebase.** Read the project's own
-   documentation first: README, a docs or architecture folder, agent instruction files (`CLAUDE.md`,
-   `AGENTS.md`). If it already gives a high-level split, take it; your work is then to check it
-   against the tree, not to redo it. If there is no such documentation, do a light survey instead:
-   the top-level folders two levels deep, the entry points, the manifest, and whatever lists the
-   surface of the system (routes, schema or models, commands, jobs, screens). Read file names and
-   the first lines of the central files. Do not read implementations: that is the walkthroughs' job.
-   Docs go stale: when a doc names something the tree does not have, the tree wins; note it for
-   your report.
+1. **Look at the structure, not the content.** From `PROJECT`:
+   ```
+   node SKILL/scripts/tree.mjs
+   ```
+   (add `--src <repo>` when the project is not the current directory). It prints the documentation
+   as a table of contents (every doc file with its headings) and the code as a folder tree with
+   sizes and file names; tests and generated files are already left out. This output is your whole
+   input. Do not open source files, and do not read the body of the docs: a map made from names is
+   made in a minute, and reading does not make its names better. Open one file only when a name in
+   the tree tells you nothing and the area is large.
 
-2. **Choose how the map is cut**, one principle for the whole map, the one this project's own people
-   would use: by product domain (payments, accounts, messaging), by who uses it (admin, trainer,
-   trainee), by stage of the main flow (ways in, core, capabilities, storage), or by layer. Say which
-   in `by`. Then choose 2 to 5 groups (3 or 4 is usual) and 5 to 20 areas, at most 7 per group. An
-   area is a noun a team member would say, large enough to deserve its own walkthrough. Not one area
-   per folder, and not a question: "Scheduler", not "How jobs run". Put supporting code (tests,
-   scripts, docs, generated files) in `ignore` instead of inventing an area for it.
+2. **Take the cut from the project, in this order.**
+   - **Its documentation, when it has some.** The way a team files and titles its docs is the way
+     it thinks about its own system. A folder of one-document-per-subsystem, or the sections of an
+     architecture page, is a ready list of areas: take it. Folders that sort docs by kind (guides,
+     reference, operations) say nothing about the system: look inside them.
+   - **Its folders, when they name the domain.** A source folder per subsystem or per package is the
+     next best list. Sizes tell you what is an area and what is a detail.
+   - **The names inside, when the folders are the framework's.** Many frameworks impose their own
+     folders (one for models, one for controllers, one for views, and so on). Those folders are the
+     same in every project and say nothing about this one. Then read the file names inside them:
+     namespaces and sub-folders first, then the entities, then the routes or screens. The nouns that
+     come back across several technical folders are the areas. Such an area lists patterns in
+     `paths` (step 3), because its files are spread over the technical folders.
+   - **Thin evidence.** With no docs and few telling names, make fewer, larger areas rather than
+     guessed ones, and say in your report that the map rests on little.
 
-3. **Write `OUT/map.json`.** If it already exists, keep its ids and change only what the code
-   changed; say what you changed.
+3. **Name it the way its people would.** 5 to 20 areas, in 2 to 7 groups.
+   - An **area** is one subsystem, large enough to deserve its own walkthrough: not one per folder
+     and not a question. Use the project's own word for it, the one in its docs or its tree.
+   - A **group** gathers areas that one team could own. The test for a group name: if this project
+     had several teams, each in charge of part of it, what would the teams be called? A second test:
+     would someone here say "I am working on ⟨name⟩ this week"? A name that fails both is an
+     architecture role, true of any software and telling nothing about this one. The script refuses
+     the common ones.
+   - At most one group may be a technical catch-all for what every other part stands on (storage,
+     configuration, deployment, observability). Give it the project's own word if it has one.
+   - Do not copy names from this file or from another project: every name comes from what step 1
+     printed. For each area, `from` records which doc file or folder gave it its name.
+   - Supporting code that is nobody's subsystem (scripts, tooling, generated files) goes in `ignore`.
+     Tests are already off the map.
+
+   Write `OUT/map.json`. If it already exists, keep its ids and change only what changed in the
+   project; say what you changed.
    ```json
    { "project": "name", "commit": "abc1234",
      "tagline": "what the system is, in one line (12 words at most)",
-     "by": "grouped by stage of a request",
+     "by": "how the groups are cut, in a few words",
      "intro": "One or two sentences: how the groups relate (40 words at most).",
-     "source": ["docs/architecture/overview.md"],
-     "ignore": ["test/", "docs/", "scripts/"],
+     "ignore": ["scripts/", "tools/"],
      "groups": [
-       { "title": "Ways in", "line": "Where a request comes from.",
+       { "title": "<group>", "line": "<what this group is, 12 words at most>",
          "areas": [
-           { "id": "scheduler", "title": "Scheduler",
-             "line": "What it is for, in 14 words at most.",
-             "walkthrough": "How a scheduled job becomes a run",
-             "paths": ["src/scheduler/"],
-             "entry": ["src/scheduler/scheduler.ts", "docs/scheduler.md"],
-             "uses": ["orchestrator", "state"] } ] } ] }
+           { "id": "<short-lowercase-id>", "title": "<area, 4 words at most>",
+             "line": "<what it is for, 14 words at most>",
+             "from": "<the doc file or folder the name comes from>",
+             "walkthrough": "<the question its walkthrough will answer>",
+             "paths": ["<folder/>", "<file>", "<pattern with * or **>"],
+             "entry": ["<one to five files where the walkthrough's research will start>"],
+             "uses": ["<id of another area it relies on>"] } ] } ] }
    ```
-   - `id`: a short lowercase folder name. `title`: 4 words at most.
-   - `walkthrough`: the question its walkthrough will answer.
-   - `paths`: the folders (ending in `/`) or files that belong to the area. Every tracked file goes
-     to the area with the longest matching path; the script counts files and lines from them.
-   - `entry`: the one to five files where the walkthrough's research will start. They must exist.
-   - `uses`: the other areas this one relies on, only where the docs or the imports show it. Leave
-     it out when you do not know. A relation you guessed is worse than none.
-   - `source`: the documents the split comes from, if any. `ignore`: paths deliberately off the map.
+   - `paths`: a folder (ending in `/`), a file, or a pattern (`*` is anything but a slash, `**` is
+     anything). Every file goes to the area with the longest matching path; the script counts files
+     and lines from them.
+   - `uses`: only where the docs' table of contents or the tree makes the relation plain. Leave it
+     out when you do not know. A relation you guessed is worse than none.
 
 4. **Build it and look at it.** From `PROJECT`:
    ```
    node SKILL/scripts/map.mjs OUT --shoot /tmp/map-shots
    ```
    (add `--src <repo>` when the project is not the current directory). The script fails, and writes
-   nothing, when a limit is broken, a path matches no file, an entry file does not exist, or the
-   areas cover less than 70% of the code that is not in `ignore`. It prints the size of every area
+   nothing, when a limit is broken, a group name is an architecture role, a path matches no file,
+   an entry or `from` file does not exist, or the areas cover less than 70% of the code that is
+   neither tests nor in `ignore`. It prints the size of every area
    and the largest folders assigned to nothing: give each of those to an area, or to `ignore`. An
    area far larger than the others is usually two areas; one of a few hundred lines is usually a
    part of another. Open `map.png` and `map-focus.png`. Every area must have room for its name (the
@@ -137,8 +158,8 @@ The rules above about steps and captions are for walkthroughs. Of them, the map 
    recognise it, and that nothing they would name first is missing.
 
 5. **Report** to the user: where the page is (`OUT/index.html`, it opens from disk); the groups and
-   areas; what the split is based on (which docs, or the light survey); what is off the map and
-   why; where docs and tree disagree. Then ask which area to build first. Do not build one unasked.
+   areas; what the cut is based on (docs, folders, or names inside framework folders) and how
+   solid that evidence is; what is off the map and why; where docs and tree disagree. Then ask which area to build first. Do not build one unasked.
 
 ## Procedure 2: walkthrough <area>
 
