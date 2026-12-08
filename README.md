@@ -4,13 +4,14 @@ An agent skill that explains a codebase the way a senior engineer onboards a new
 figure that starts almost empty and builds up one step at a time, a one- or two-sentence caption per
 step, Space to advance, ← to rewind. Static HTML, works offline, no dependencies.
 
-There is no side panel and no code on screen. Every step still carries its `file:lines` references,
-invisibly: in `walkthrough.json` next to the page and as `data-*` attributes on the elements. They are
-how a caption is checked, and what a chat feature can later be grounded on.
+There is no code on screen. Every step still carries its `file:lines` references, invisibly: in
+`walkthrough.json` next to the page and as `data-*` attributes on the elements. They are how a caption
+is checked, and what the chat is grounded on: served by `skill/scripts/serve.mjs`, the same pages let
+the reader click any box, arrow or caption and ask a question about it.
 
-This repository is the process, packaged: the engine, the rules, the content format and the checks.
-The agent still writes the story and places every box by hand. There is no component library and no
-automatic layout yet; those are meant to come from what recurs across real runs.
+This repository is the process, packaged: the engine (17 kinds of element, arrows, states, change
+marks, motion), the rules, the content format and the checks. The agent writes the story and places
+every box by hand; only the small figures inside chat answers are laid out automatically.
 
 "walkthrough" is a working name. To rename: change `name:` in `skill/SKILL.md` and the folder name
 you install under. Nothing in the scripts depends on the name.
@@ -20,9 +21,8 @@ you install under. Nothing in the scripts depends on the name.
 The skill is the `skill/` folder. Requirements on the machine that runs it: Node 22 or later, git,
 and Chrome or Chromium for the screenshot checks.
 
-**Claude Code** (personal skill, all projects) — path and symlink support confirmed in the Claude Code
-skills documentation on 08/12/2026; not exercised by an interactive session on the build machine,
-which has no `claude` CLI on its PATH:
+**Claude Code** (personal skill, all projects). Exercised on 08/12/2026 with Claude Code 2.1 run
+headless (`claude -p "/walkthrough map"`), the skill linked at project level, on three codebases:
 
 ```
 ln -s "$PWD/skill" ~/.claude/skills/walkthrough
@@ -45,9 +45,9 @@ found). If the skill does not appear, restart Codex; if it still does not, check
 location against the current documentation: an older, empty `~/.codex/skills` folder also exists on
 the build machine.
 
-Any other agent: tell it to read `skill/SKILL.md` and follow one of the two procedures.
+Any other agent: tell it to read `skill/SKILL.md` and follow one of the three procedures.
 
-## The two procedures
+## The three procedures
 
 **map** draws one picture of the whole project: its main areas, grouped the way the project itself is
 cut (by product domain, by who uses it, by stage of the main flow). It starts from the project's own
@@ -74,7 +74,34 @@ self-contained folder `walkthroughs/<area-id>/`:
 | `facts.md` | one line per claim with its refs (what the spot-check samples) |
 | `storyboard.md` | the agent's plan for the area |
 
+**impact \<spec file | pull request | commit range\>** explains a change to an engineer who knows the
+system and will not read the code: which areas it reaches (the map, with the touched areas marked),
+then one chapter per area that behaves differently, drawn as today's picture with what the change
+adds (+), alters (~) and removes (−), and a last chapter "Before merging" / "Before building": one
+row per thing to check, each marked covered, open or in conflict with existing code. It writes
+`walkthroughs/changes/<name>/`, same contents as a walkthrough.
+
 The skill never commits and never touches other files of the project.
+
+## The chat
+
+```
+node skill/scripts/serve.mjs <project>/walkthroughs --src <project>     # then http://127.0.0.1:4173/
+```
+
+Clicking a box, an arrow or the caption opens a panel on the right. The page sends three things with
+the question: the walkthrough, the step on screen, the element clicked. The server adds the caption
+and the code that step cites, and starts Claude Code in the project with three read-only tools (Read,
+Grep, Glob; it cannot write, run a command or read outside the project). The answer is a few
+sentences with their sources. When the answer is a structure (a path, a sequence of calls), the model
+adds a figure as a list of nodes and arrows with no coordinates; `skill/chat/fig.js` lays it out with
+the walkthrough's own kinds, states and change marks and opens it over the stage. Links in an answer
+point at elements on screen or jump to a step.
+
+Measured on three codebases with Sonnet at low effort: about 5 s for a text answer, 10 to 15 s with a
+figure or a question that needs several files. It needs the `claude` CLI, signed in, on the machine
+that holds the code (`remote=host:dir` on a mount answers from another machine over ssh). The server
+listens on 127.0.0.1 and has no accounts: do not expose it.
 
 ## The scripts
 
@@ -87,6 +114,8 @@ Plain Node, no dependencies, no network. All take a walkthrough folder.
 | `audit.mjs <dir\|url>` | in headless Chrome: every step reached directly, forward, backward and by deep link is identical (fails otherwise); console clean (fails otherwise); overlaps and overflows listed for a human look. |
 | `shoot.mjs <dir\|url> <outdir> [steps…]` | one PNG per step, taken in real time. |
 | `spot.mjs <dir> [n] [seed] [--src <repo>]` | prints n random claims with the lines they cite, for the accuracy check. |
+| `touch.mjs <OUT> <base>..<head> [--src <repo>]` | lays a range of commits over the map: areas touched with their files, tests, a watch list (migrations, dependencies, configuration, routes). |
+| `serve.mjs <OUT> [--src <repo>] [--port] [--model] [--mount …]` | serves the pages with the chat. |
 
 Keys in the page: Space or → next, ← back, ↓ ↑ chapters, `R` replay the motion, `?` help. Every step
 has its own URL, `#chapter.step`.
@@ -110,7 +139,8 @@ skill/SKILL.md               the procedure the agent follows
 skill/reference/authoring.md the content format, the representations, layout guidance
 skill/engine/                engine.js, style.css, helpers.js, index.html (template)
 skill/map/template.html      the map page (data is inlined by map.mjs)
-skill/scripts/               map, build, lint, audit, shoot, spot (+ load, cdp, audit-page)
+skill/scripts/               map, tree, build, lint, audit, shoot, spot, touch, serve (+ load, files, cdp, audit-page)
+skill/chat/                  the chat panel and the automatic layout of its figures
 examples/orchestrator/       the converted example
 NOTES.md                     how this was built, and what the first cold run taught
 ```

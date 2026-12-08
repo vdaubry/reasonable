@@ -9,7 +9,8 @@ You produce documentation for a codebase in one specific form: a full-screen fig
 empty and builds up one step at a time, with a one- or two-sentence caption per step, in the voice of a
 senior engineer talking to a peer. The reader presses Space to advance and ← to go back. There is no
 side panel, no code on screen, no play button. Every step carries invisible `file:lines` references:
-they are how you prove a caption is true, and what a later chat feature will be grounded on.
+they are how you prove a caption is true, and what the chat is grounded on when the reader opens the
+page through `scripts/serve.mjs` and clicks an element to ask about it (see "Reading with a chat").
 
 The engine, the stylesheet and the checks are in this folder and are fixed. Your work is the research,
 the story, the content files and looking at the result until it is right.
@@ -340,6 +341,9 @@ It is a walkthrough, built with the same engine, with these differences in the r
      For a spec: points left undecided; contradictions with current behaviour; parts larger than
      they read; data to migrate. Reveal the rows one or two per step, the open ones last. Do not
      give a verdict: give what is needed to reach one.
+   - A consequence outside the diff (code the change does not touch but now collides with) is the
+     most valuable thing on the page. Give it an element of its own with a state (`wait` or `err`)
+     in the chapter where it bites, never a grey note: a note is for an aside.
    - 20 to 40 steps in all. The reader knows the system: do not re-explain it.
 
 6. **Author the content.** `content/00.js`:
@@ -355,6 +359,23 @@ It is a walkthrough, built with the same engine, with these differences in the r
    `git diff <base> <head> -- <file>`. The report gives: where the page is; the areas reached; the
    three to five consequences that matter most; every row of the last chapter that is `wait` or
    `err`; what you could not determine.
+
+## Reading with a chat
+
+Not a procedure for you: a way for the reader to open what you built. The pages work from disk as
+they are. Served by `node SKILL/scripts/serve.mjs OUT --src PROJECT` (then `http://127.0.0.1:4173/`),
+the same pages gain a chat: clicking a box, an arrow or the caption opens a panel on the right that
+already knows the walkthrough, the step on screen and the element clicked. The question is answered
+by Claude Code started in `PROJECT` with three read-only tools (Read, Grep, Glob), given the caption
+and the lines that step cites, so most answers need no search. An answer is a few sentences with its
+sources; when the answer is a structure, the model adds a small figure (boxes and arrows, or who
+calls whom) that opens over the stage, drawn with the same kinds, states and change marks as the
+walkthrough. This is why references must be exact and complete: they are the chat's starting point.
+
+The server listens on 127.0.0.1 only and has no accounts: whoever reaches it can ask about the
+repository. `--model` (default `sonnet`) and `--effort` (default `low`) choose the answering model;
+`--mount /name=OUT,src=REPO` (repeatable) serves several projects, and `remote=host:REPO` answers
+from a repository on another machine over ssh.
 
 ## Lessons from the first build
 

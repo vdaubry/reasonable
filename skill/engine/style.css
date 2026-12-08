@@ -125,6 +125,10 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
 .s-ink { background: var(--ink); border-color: var(--ink); }
 .s-ink .nl { color: #fff; } .s-ink .ns { color: #b6bbc6; }
 .s-closed { opacity: .0; }
+/* a state says more than "this is new": the element keeps its state colour when it enters, with a ring to say it just did */
+.n.new.s-ok { border-color: var(--green); box-shadow: 0 0 0 3px rgba(23, 121, 74, .22); } .n.new.s-ok .nl { color: var(--green); }
+.n.new.s-wait { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(178, 94, 0, .22); } .n.new.s-wait .nl { color: var(--amber); }
+.n.new.s-err { border-color: var(--red); box-shadow: 0 0 0 3px rgba(201, 55, 44, .22); } .n.new.s-err .nl { color: var(--red); }
 
 /* the project's map inside a walkthrough (H.radius): a group and its areas, faint until the change reaches them */
 .k-grp { z-index: 1; background: color-mix(in srgb, var(--hue, #9aa0ab) 7%, var(--bg)); border: 1.5px solid var(--hue, #9aa0ab); border-radius: 12px; justify-content: flex-start; align-items: flex-start; padding: 7px 13px; }
