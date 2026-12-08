@@ -3,7 +3,7 @@ import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } 
 
 export const TEST = /(^|\/)(__tests__|__mocks__|tests?|specs?|e2e|fixtures|testdata|cypress|features\/step_definitions)\/|[._-](test|spec)\.[a-z]+$|(^|\/)test_[^/]+\.py$|_test\.(go|py|rb|exs?|dart|rs)$|Tests?\.(php|java|kt|cs|swift)$/;
 export const NOT_CODE = /(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|Gemfile\.lock|Cargo\.lock|poetry\.lock|uv\.lock|composer\.lock|go\.sum|mix\.lock)$|\.(min\.(js|css)|map|snap|svg|lock)$|(^|\/)(node_modules|vendor|dist|build|target|\.git)\//;
-export const DOC = /\.(md|mdx|rst|adoc)$/i;
+export const DOC = /\.(md|mdx|rst|adoc|rdoc)$/i;
 
 export function listFiles(src) {
   try { return execFileSync('git', ['-C', src, 'ls-files'], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); }
