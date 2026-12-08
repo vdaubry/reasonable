@@ -56,7 +56,10 @@ doc.chapters.forEach((ch, c) => {
   for (const [id, n] of Object.entries(ch.nodes || {})) elements[id] = { kind: n.k || 'box', label: strip(n.l), ...(n.s ? { sub: strip(n.s) } : {}) };
   for (const [id, e] of Object.entries(ch.edges || {})) elements[id] = { kind: 'edge', label: strip(e.l), from: e.a, to: e.b };
   const steps = ch.steps.map((st, s) => {
-    facts += `- **${c + 1}.${s + 1}** ${strip(st.cap)} — ${st.r.map(r => '`' + r + '`').join(', ')}\n`;
+    // the labels a step puts on screen are claims too: they are checked against the same references
+    const text = o => [o.l, o.s].map(strip).filter(Boolean).join(' / ');
+    const labels = [...words(st.show).map(id => text(ch.nodes?.[id] || ch.edges?.[id] || {})), ...Object.values(st.set || {}).map(text)].filter(Boolean);
+    facts += `- **${c + 1}.${s + 1}** ${strip(st.cap)}${labels.length ? ` [on screen: ${labels.join(' · ')}]` : ''} — ${st.r.map(r => '`' + r + '`').join(', ')}\n`;
     return { id: `${c + 1}.${s + 1}`, caption: strip(st.cap), show: words(st.show), change: Object.keys(st.set || {}), hide: words(st.hide), focus: words(st.focus), refs: st.r };
   });
   manifest.chapters.push({ id: ch.id, title: ch.title, elements, steps });

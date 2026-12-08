@@ -12,10 +12,13 @@ await withPage(target, { width, height }, async ({ evaluate, shot, logs }) => {
   const counts = (await evaluate('WALK.state()')).steps;
   const all = counts.flatMap((n, c) => Array.from({ length: n }, (_, s) => `${c + 1}.${s + 1}`));
   const steps = want.length ? all.filter(id => want.includes(id) || want.includes(id.split('.')[0])) : all;
+  let last = '';
   for (const id of steps) {
     const [c, s] = id.split('.').map(Number);
-    // arrive from the previous step so the screenshot shows what a reader pressing Space sees
-    await evaluate(s > 1 ? `WALK.go(${c - 1}, ${s - 2})` : `WALK.go(${c - 1}, 0)`); if (s > 1) { await sleep(60); await evaluate('WALK.next()'); }
+    // arrive from the previous step, settled, so the screenshot shows what a reader pressing Space sees
+    if (s === 1) await evaluate(`WALK.go(${c - 1}, 0)`);
+    else { if (last !== `${c}.${s - 1}`) { await evaluate(`WALK.go(${c - 1}, ${s - 2})`); await sleep(1500); } await evaluate('WALK.next()'); }
+    last = id;
     await sleep(wait);
     const file = path.join(outdir, `${String(c).padStart(2, '0')}.${String(s).padStart(2, '0')}.png`);
     await shot(file); console.log(file);

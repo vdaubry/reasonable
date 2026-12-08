@@ -16,6 +16,8 @@ for (const l of claims.slice(0, N)) {
   for (const r of [...m[3].matchAll(/`([^`]+)`/g)].map(x => x[1])) {
     const [, f, a, b] = /^(.+):(\d+)(?:-(\d+))?$/.exec(r); const L = src(f);
     console.log(`  --- ${r}`);
-    for (let i = +a; i <= Math.min(+(b || a), +a + 39); i++) console.log(`  ${String(i).padStart(5)}  ${L[i - 1].slice(0, 160)}`);
+    const end = +(b || a), shown = Math.min(end, +a + 59);
+    for (let i = +a; i <= shown; i++) console.log(`  ${String(i).padStart(5)}  ${L[i - 1].length > 200 ? L[i - 1].slice(0, 200) + ' …' : L[i - 1]}`);
+    if (shown < end) console.log(`         … ${end - shown} more line(s), not printed: read ${f}:${shown + 1}-${end} yourself`);
   }
 }

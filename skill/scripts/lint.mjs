@@ -3,6 +3,7 @@
 import { loadDoc, fold, words, strip } from './load.mjs';
 
 export const LIMITS = { firstScreen: 5, newPerStep: 7, captionWords: 45, stepsPerChapter: 12 };
+const STATES = { node: ['run', 'hot', 'wait', 'ok', 'err', 'off', 'ink', 'closed'], tok: ['cron', 'wait', 'ok', 'err', 'dead', 'ghost'], edge: ['call', 'async', 'ret', 'err', 'wait'] };
 
 export function lint(doc) {
   const errors = [], warnings = [], seenBefore = new Set();
@@ -20,12 +21,20 @@ export function lint(doc) {
     const ids = new Set([...Object.keys(nodes), ...Object.keys(edges)]), shown = new Set();
     for (const [id, e] of Object.entries(edges)) for (const end of [e.a, e.b]) if (typeof end === 'string' && !nodes[end.split('.')[0]]) errors.push(`chapter ${c + 1}: edge "${id}" is anchored to unknown node "${end}"`);
     for (const [id, n] of Object.entries(nodes)) if (n.k === 'tok' && n.at && !nodes[n.at]) errors.push(`chapter ${c + 1}: token "${id}" sits at unknown node "${n.at}"`);
+    // a state that does not exist for that kind of element renders wrongly (a node state on a token is unreadable)
+    const stateOk = (id, v, where) => {
+      const e = edges[id], kind = e ? 'edge' : nodes[id]?.k === 'tok' ? 'tok' : 'node', val = e ? v.k : v.st;
+      if (val && !STATES[kind].includes(val)) errors.push(`${where}: "${val}" is not a ${e ? 'kind of edge' : 'state of a ' + (kind === 'tok' ? 'token' : 'node')} ("${id}"; allowed: ${STATES[kind].join(', ')})`);
+    };
+    for (const id of ids) stateOk(id, nodes[id] || edges[id], `chapter ${c + 1}`);
     if (!ch.steps?.length) { errors.push(`chapter ${c + 1}: no steps`); return; }
     if (ch.steps.length > LIMITS.stepsPerChapter) warnings.push(`chapter ${c + 1}: ${ch.steps.length} steps (above ${LIMITS.stepsPerChapter}: consider splitting the chapter)`);
     let prev = null;
     ch.steps.forEach((st, s) => {
       for (const id of [...words(st.show), ...words(st.hide), ...words(st.focus), ...Object.keys(st.set || {})]) if (!ids.has(id)) errors.push(`${at(s)}: unknown element "${id}"`);
       for (const f of st.fx || []) if (!ids.has(f[1])) errors.push(`${at(s)}: fx on unknown element "${f[1]}"`);
+      for (const [id, v] of Object.entries(st.set || {})) if (ids.has(id)) stateOk(id, v, at(s));
+      for (const id of words(typeof st.quiet === 'string' ? st.quiet : '')) if (!words(st.show).includes(id)) errors.push(`${at(s)}: quiet names "${id}", which this step does not show`);
       for (const [id, v] of Object.entries(st.set || {})) if (nodes[id]?.k === 'tok' ? v.at && !nodes[v.at] : false) errors.push(`${at(s)}: token "${id}" moved to unknown node "${v.at}"`);
       // an element is new to the reader the first time its id appears in the whole walkthrough
       const fresh = words(st.show).filter(id => !seenBefore.has(id) && !shown.has(id));

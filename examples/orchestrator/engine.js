@@ -45,7 +45,8 @@
       }
     }
     for (const id of vis) if (!props[id] && !eprops[id]) console.warn('show: unknown id', ch.id, id);
-    const fresh = new Set(last.quiet ? [] : words(last.show));
+    const hush = new Set(words(last.quiet === true ? last.show : last.quiet));   // quiet: true, or the ids to show without the "new" highlight
+    const fresh = new Set(words(last.show).filter(id => !hush.has(id)));
     const focus = new Set([...fresh, ...words(last.focus), ...Object.keys(last.set || {})]);
     /* resolve token anchors */
     for (const id in props) {
@@ -102,7 +103,7 @@
   /* ── edges ── */
   function anchor(spec, P) {
     if (Array.isArray(spec)) return { x: spec[0], y: spec[1], side: '' };
-    const [id, side = 'c', f] = spec.split('.');
+    const [id, side = 'c', ...pct] = spec.split('.'), f = pct.length ? pct.join('.') : null;   // 'box.r.82.6' = 82.6 % down the right side
     const p = P[id]; if (!p) { console.warn('edge anchor: unknown node', spec); return { x: 0, y: 0, side: '' }; }
     const fr = f == null ? .5 : +f / 100;
     if (side === 'l') return { x: p.x, y: p.y + p.h * fr, side };
@@ -139,7 +140,7 @@
       else { const my = e.my ?? (A.y + B.y) / 2; pts = [A, { x: A.x, y: my }, { x: B.x, y: my }, B]; }
     } else if (H(A.side)) pts = [A, { x: B.x, y: A.y }, B];
     else pts = [A, { x: A.x, y: B.y }, B];
-    return rounded(pts);
+    return rounded(pts.filter((p, i) => !i || Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y) > .5));   // a zero-length last segment would turn the arrowhead
   }
   function edgeEl(key) {
     let g = edgeEls.get(key);

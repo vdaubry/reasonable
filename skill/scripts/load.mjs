@@ -25,6 +25,7 @@ export function fold(ch, k) {
     for (const id of words(last.hide)) vis.delete(id);
     for (const id in (last.set || {})) if (props[id]) Object.assign(props[id], last.set[id]);
   }
-  const focus = last.all ? ['*'] : [...new Set([...(last.quiet ? [] : words(last.show)), ...words(last.focus), ...Object.keys(last.set || {})])].sort();
+  const hush = new Set(words(last.quiet === true ? last.show : last.quiet));
+  const focus = last.all ? ['*'] : [...new Set([...words(last.show).filter(id => !hush.has(id)), ...words(last.focus), ...Object.keys(last.set || {})])].sort();
   return { vis, props, focus };
 }
