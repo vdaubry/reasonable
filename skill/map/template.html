@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{PROJECT}} — map</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --ink: #0b0d12; --grey: #6e7480; --line: #d9dce3; --soft: #f1f2f5; --bg: #fbfbfd; --accent: #0071e3; --tint: #eef6ff;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Inter, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
+body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+#stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; user-select: none; overflow: hidden; }
+
+#top { position: absolute; left: 0; top: 0; width: 1600px; height: 58px; display: flex; align-items: center; padding: 0 28px; gap: 22px; border-bottom: 1px solid var(--line); }
+#title { font-size: 17px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; }
+#title span { color: var(--grey); font-weight: 450; }
+#meta { margin-left: auto; font: 500 13px var(--mono); color: var(--grey); letter-spacing: -.01em; white-space: nowrap; }
+
+/* the map: one band per group, one tile per area */
+#map { position: absolute; left: 28px; top: 76px; width: 1544px; height: 670px; display: flex; flex-direction: column; gap: 16px; }
+.group { flex: 1 0 auto; max-height: 210px; display: flex; gap: 20px; }
+.gh { flex: 0 0 176px; display: flex; flex-direction: column; justify-content: center; padding-right: 14px; border-right: 2px solid var(--ink); }
+.gh b { font-size: 16px; font-weight: 680; letter-spacing: -.01em; line-height: 1.2; }
+.gh span { margin-top: 6px; font-size: 13px; line-height: 1.35; color: var(--grey); }
+.ga { flex: 1; min-width: 0; display: flex; gap: 14px; }
+.area { all: unset; box-sizing: border-box; flex: 1 1 0; min-width: 0; cursor: pointer; position: relative; display: flex; flex-direction: column; padding: 11px 15px 10px;
+  background: #fff; border: 1.5px solid #b9bec9; border-radius: 12px; overflow: hidden; transition: opacity .3s, border-color .25s, box-shadow .25s, background .25s; }
+.area .at { font-size: 18px; font-weight: 640; letter-spacing: -.014em; line-height: 1.18; }
+.area .al { margin-top: 6px; font-size: 13.5px; line-height: 1.36; color: #4a4f5a; flex: 1 0 auto; }
+.area .ap { display: flex; flex-wrap: wrap; gap: 5px 6px; margin-top: 8px; }
+.area .ap span { font: 500 11.5px var(--mono); letter-spacing: -.02em; color: #4a4f5a; background: var(--soft); border-radius: 5px; padding: 2px 7px; white-space: nowrap; }
+.area .as { display: flex; align-items: center; gap: 9px; margin-top: 8px; font: 500 11.5px var(--mono); color: var(--grey); letter-spacing: -.02em; white-space: nowrap; }
+.area .as i { flex: 0 0 auto; height: 4px; border-radius: 2px; background: #9aa0ab; min-width: 3px; }
+.area.built { border-color: var(--ink); }
+.area.built .at::after { content: ' ↗'; color: var(--accent); font-weight: 500; }
+.area:hover, .area:focus-visible, .area.me { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(0, 113, 227, .16); }
+.area.me .at { color: var(--accent); }
+.area.out { border-color: var(--accent); background: var(--tint); }
+.area.in { border-color: var(--ink); }
+.area.out::after, .area.in::after { position: absolute; left: 14px; bottom: 9px; font: 600 11px var(--mono); letter-spacing: -.01em; padding: 2px 8px; border-radius: 9px; }
+.area.out .as, .area.in .as { visibility: hidden; }
+.area.out::after { content: 'it relies on this'; color: #fff; background: var(--accent); }
+.area.in::after { content: 'relies on it'; color: #fff; background: #4a4f5a; }
+.area.out.in::after { content: 'both ways'; background: var(--accent); }
+#map.focus .area:not(.me):not(.out):not(.in) { opacity: .3; }
+#off { position: absolute; left: 28px; top: 756px; width: 1544px; font: 500 12px var(--mono); color: #9aa0ab; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+#cap { position: absolute; left: 0; top: 786px; width: 1600px; height: 114px; padding: 13px 48px 0 48px; border-top: 1px solid var(--line); background: var(--bg); }
+#capmeta { font: 500 13px var(--mono); color: var(--grey); letter-spacing: -.01em; height: 20px; }
+#capmeta b { color: var(--accent); font-weight: 600; }
+#captext { margin-top: 5px; font-size: 21px; line-height: 1.32; letter-spacing: -.014em; color: #30343c; max-width: 1400px; }
+#captext b { color: var(--ink); font-weight: 670; }
+#captext small { font-size: 15.5px; color: var(--grey); }
+#keys { position: absolute; right: 48px; top: 13px; font: 500 12.5px var(--mono); color: #9aa0ab; }
+#keys code { user-select: all; color: var(--ink); background: var(--soft); padding: 2px 7px; border-radius: 5px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <header id="top"><div id="title">{{PROJECT}} <span>· {{TAGLINE}}</span></div><div id="meta"></div></header>
+  <main id="map"></main>
+  <div id="off"></div>
+  <footer id="cap"><div id="capmeta"></div><div id="captext"></div><div id="keys"></div></footer>
+</div>
+<script>window.MAP_DATA = /*DATA*/null;</script>
+<script>
+(() => {
+  const D = window.MAP_DATA, $ = s => document.querySelector(s), stage = $('#stage'), map = $('#map');
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const k = n => n >= 10000 ? Math.round(n / 1000) + 'k' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
+  let scale = 1;
+  const fit = () => { scale = Math.min(innerWidth / 1600, innerHeight / 900); stage.style.transform = `translate(${(innerWidth - 1600 * scale) / 2}px,${(innerHeight - 900 * scale) / 2}px) scale(${scale})`; };
+  addEventListener('resize', fit); fit();
+
+  const areas = new Map(), els = new Map();
+  const max = Math.max(1, ...D.groups.flatMap(g => g.areas.map(a => a.lines)));
+  for (const g of D.groups) {
+    const sec = document.createElement('section'); sec.className = 'group';
+    sec.innerHTML = `<div class="gh"><b>${esc(g.title)}</b><span>${esc(g.line)}</span></div><div class="ga"></div>`;
+    for (const a of g.areas) {
+      areas.set(a.id, { ...a, group: g.title });
+      const b = document.createElement('button'); b.className = 'area' + (a.built ? ' built' : ''); b.dataset.id = a.id;
+      b.style.flexGrow = (1 + Math.sqrt(a.lines / max)).toFixed(2);   // a mild size cue: the largest area is twice the base width
+      b.innerHTML = `<span class="at">${esc(a.title)}</span><span class="al">${esc(a.line)}</span>` + (a.parts.length ? `<span class="ap">${a.parts.map(p => `<span>${esc(p)}</span>`).join('')}</span>` : '') +
+        `<span class="as"><i style="width:${Math.round(70 * a.lines / max)}px"></i>${a.files} files · ${k(a.lines)} lines</span>`;
+      b.onmouseenter = b.onfocus = () => focus(a.id); b.onmouseleave = b.onblur = clear; b.onclick = () => open(a.id);
+      sec.lastChild.appendChild(b); els.set(a.id, b);
+    }
+    map.appendChild(sec);
+  }
+  const usedBy = id => [...areas.values()].filter(a => (a.uses || []).includes(id)).map(a => a.id);
+  $('#meta').textContent = `${areas.size} areas · ${k(D.total.files)} files · ${k(D.total.lines)} lines · commit ${D.commit}`;
+  $('#off').textContent = D.off;
+
+  const names = ids => ids.map(i => areas.get(i).title).join(', ');
+  function idle() {
+    $('#capmeta').innerHTML = `<b>map</b> · ${esc(D.by)}`;
+    $('#captext').innerHTML = `${esc(D.intro)}<br><small>Point at an area to see what it relies on.</small>`;
+    $('#keys').textContent = 'click an area to open its walkthrough';
+  }
+  function focus(id) {
+    clear(true);
+    const a = areas.get(id), out = (a.uses || []).filter(i => areas.has(i)), inn = usedBy(id);
+    map.classList.add('focus'); els.get(id).classList.add('me');
+    for (const i of out) els.get(i).classList.add('out');
+    for (const i of inn) els.get(i).classList.add('in');
+    $('#capmeta').innerHTML = `<b>${esc(a.group)}</b> · ${esc(a.title)} · ${a.paths.map(esc).join(' ')}`;
+    $('#captext').innerHTML = `<b>${esc(a.walkthrough)}</b><br><small>${out.length ? 'Relies on ' + esc(names(out)) + '. ' : ''}${inn.length ? 'Relied on by ' + esc(names(inn)) + '.' : ''}</small>`;
+    $('#keys').innerHTML = a.built ? 'click to open its walkthrough ↗' : `not built yet · click to copy <code>/walkthrough ${esc(id)}</code>`;
+  }
+  function clear(quiet) {
+    map.classList.remove('focus');
+    for (const e of els.values()) e.classList.remove('me', 'out', 'in');
+    if (quiet !== true) idle();
+  }
+  function open(id) {
+    const a = areas.get(id);
+    if (a.built) { location.href = id + '/index.html'; return; }
+    const cmd = '/walkthrough ' + id, done = () => { $('#keys').innerHTML = `copied <code>${esc(cmd)}</code> · run it in the project`; };
+    try { navigator.clipboard.writeText(cmd).then(done, () => {}); } catch {}
+  }
+  idle();
+  // for the checks: text that does not fit its tile, and a way to point at one area
+  window.MAP = { focus, clear, ids: [...areas.keys()],
+    overflow: () => [...(map.scrollHeight > map.clientHeight + 1 ? ['the whole map (taller than one screen)'] : []), ...($('#captext').scrollHeight > 62 ? ['the intro'] : []),
+      ...[...els].filter(([, e]) => e.scrollWidth > e.clientWidth + 1 || [...e.querySelectorAll('.at, .ap span')].some(c => c.scrollWidth > c.clientWidth + 1)).map(([id]) => id)] };
+})();
+</script>
+</body>
+</html>

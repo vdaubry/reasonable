@@ -28,8 +28,8 @@ which has no `claude` CLI on its PATH:
 ln -s "$PWD/skill" ~/.claude/skills/walkthrough
 ```
 
-Then, in a session started in the project to explain: `/walkthrough survey`, or
-`/walkthrough <topic>`. For one project only, link it to `<project>/.claude/skills/walkthrough`
+Then, in a session started in the project to explain: `/walkthrough map`, or
+`/walkthrough <area>`. For one project only, link it to `<project>/.claude/skills/walkthrough`
 instead.
 
 **Codex CLI** — paths taken from OpenAI's skills documentation on 08/12/2026 (user skills in
@@ -40,7 +40,7 @@ by running it**: the build machine's Codex (0.170.0) serves a production system 
 mkdir -p ~/.agents/skills && ln -s "$PWD/skill" ~/.agents/skills/walkthrough
 ```
 
-Then, in the project: `$walkthrough survey`, or `$walkthrough <topic>` (`/skills` lists what Codex
+Then, in the project: `$walkthrough map`, or `$walkthrough <area>` (`/skills` lists what Codex
 found). If the skill does not appear, restart Codex; if it still does not, check the
 location against the current documentation: an older, empty `~/.codex/skills` folder also exists on
 the build machine.
@@ -49,18 +49,21 @@ Any other agent: tell it to read `skill/SKILL.md` and follow one of the two proc
 
 ## The two procedures
 
-**survey** reads the project's docs and code at a high level and writes, under `walkthroughs/` in the
-project (another folder can be named):
+**map** draws one picture of the whole project: its main areas, grouped the way the project itself is
+cut (by product domain, by who uses it, by stage of the main flow). It starts from the project's own
+documentation and falls back to a light survey of the tree; it does not read implementations. It
+writes, under `walkthroughs/` in the project (another folder can be named):
 
-- `topics.json`: a short fixed catalogue of the topics worth a walkthrough (id, title, one-line goal,
-  entry files). One canonical walkthrough per topic, regenerated in place; never one document per
-  question.
-- `index.html`: the map, itself a walkthrough of about a dozen steps. Its final boxes open the topic
-  walkthroughs that exist.
+- `map.json`: groups and areas (id, title, one line, parts, paths, entry files, what it relies on).
+  An area is the unit of documentation: one canonical walkthrough per area, regenerated in place;
+  never one document per question.
+- `index.html`: the map page, one screen, nothing animated. Every area shows its measured size
+  (files, lines). Pointing at an area highlights what it relies on; selecting it opens its
+  walkthrough, or gives the command that builds it.
 
-**walkthrough \<topic\>** researches the topic in the code, writes a storyboard, authors the content,
+**walkthrough \<area\>** researches the area in the code, writes a storyboard, authors the content,
 builds, looks at screenshots of every step and fixes them, spot-checks the claims, and leaves a
-self-contained folder `walkthroughs/<topic-id>/`:
+self-contained folder `walkthroughs/<area-id>/`:
 
 | File | What it is |
 |---|---|
@@ -68,7 +71,7 @@ self-contained folder `walkthroughs/<topic-id>/`:
 | `content/*.js` | what the agent authored: nodes, edges, steps, captions, refs |
 | `walkthrough.json` | every step: id, caption, elements shown / changed / hidden, refs; and the pinned commit |
 | `facts.md` | one line per claim with its refs (what the spot-check samples) |
-| `storyboard.md` | the agent's plan for the topic |
+| `storyboard.md` | the agent's plan for the area |
 
 The skill never commits and never touches other files of the project.
 
@@ -105,7 +108,8 @@ screenshots work without it.
 skill/SKILL.md               the procedure the agent follows
 skill/reference/authoring.md the content format, the representations, layout guidance
 skill/engine/                engine.js, style.css, helpers.js, index.html (template)
-skill/scripts/               build, lint, audit, shoot, spot (+ load, cdp, audit-page)
+skill/map/template.html      the map page (data is inlined by map.mjs)
+skill/scripts/               map, build, lint, audit, shoot, spot (+ load, cdp, audit-page)
 examples/orchestrator/       the converted example
 NOTES.md                     how this was built, and what the first cold run taught
 ```

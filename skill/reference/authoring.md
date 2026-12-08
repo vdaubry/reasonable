@@ -155,7 +155,7 @@ just touched); `['shake', nodeId]` shakes it (refused, failed). Options: `delay`
 say which, remove it.
 
 `href` on a node makes it a link, shown with a small arrow: `'#3.1'` jumps to a step of this
-walkthrough, `'other-topic/index.html'` opens another one (used by the map). Nothing else is
+walkthrough, `'other-area/index.html'` opens another one. Nothing else is
 clickable, by design.
 
 ## Choosing a representation

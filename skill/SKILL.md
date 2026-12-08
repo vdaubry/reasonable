@@ -1,6 +1,6 @@
 ---
 name: walkthrough
-description: Explain a codebase as animated, step-by-step walkthroughs that a reader advances with Space, the way a senior engineer onboards a newcomer. Two procedures. "survey" maps the project and lists the topics worth a walkthrough. "walkthrough <topic>" researches one topic in the code and builds its walkthrough. Use when asked to document, explain or map a codebase or one of its subsystems this way.
+description: Document a codebase for a senior engineer in two forms. "map" draws one picture of the whole project, its main areas grouped the way the project itself is cut, each area selectable. "walkthrough <area>" researches one area in the code and builds an animated, step-by-step walkthrough the reader advances with Space, the way a senior engineer onboards a newcomer. Use when asked to map, document or explain a codebase or one of its subsystems this way.
 ---
 
 # Walkthrough
@@ -16,10 +16,10 @@ the story, the content files and looking at the result until it is right.
 
 ## Which procedure
 
-- The request says `survey`, or asks to map the project or list its topics: procedure 1.
-- The request names a topic (an id from the catalogue, or a sentence): procedure 2.
-- The request names nothing: run the survey if `OUT/topics.json` does not exist; otherwise list the
-  catalogue, say which topics are built, and ask which one to build.
+- The request says `map` (or `survey`), or asks to map the project or list its areas: procedure 1.
+- The request names an area (an id from the map, or a sentence): procedure 2.
+- The request names nothing: draw the map if `OUT/map.json` does not exist; otherwise list its areas,
+  say which have a walkthrough, and ask which one to build.
 
 ## Paths
 
@@ -29,12 +29,11 @@ the story, the content files and looking at the result until it is right.
 
 ```
 OUT/
-  topics.json          the catalogue (written by survey)
-  index.html           the map: itself a short walkthrough (written by survey)
-  content/             the map's content files
-  <topic-id>/          one self-contained folder per topic (written by walkthrough <topic>)
+  map.json             the map: groups, areas, what each relies on (you write it, procedure 1)
+  index.html           the map page, one picture (written by map.mjs from map.json)
+  <area-id>/           one self-contained folder per area (written by walkthrough <area>)
     content/00.js …    what you author
-    storyboard.md      your plan for this topic
+    storyboard.md      your plan for this area
     index.html engine.js style.css helpers.js     written by the build
     walkthrough.json   written by the build: every step with its caption, elements and refs
     facts.md           written by the build: one line per claim, with its refs
@@ -67,37 +66,86 @@ These are the product. A walkthrough that breaks one of them has failed, whateve
 9. **Nothing private on the page**: no secrets, no e-mail addresses, no prompt or persona text quoted
    from the project.
 
-## Procedure 1: survey
+## Procedure 1: map
 
-Goal: a fixed catalogue of topics, and a map that introduces the system in about a dozen steps.
+Goal: one picture of the whole project that a newcomer reads in a minute. It names the main areas,
+the way a team member would at a whiteboard ("payments, accounts, messaging, back office"), grouped
+on one screen. Nothing is animated and nothing is explained step by step: a map is cartography, not a
+walkthrough. Each area is the unit of documentation: it gets one walkthrough, built on request.
 
-1. Read the project's own documentation first (README, docs folder, agent instruction files), then
-   the entry points and the top-level folder structure. Read code wherever a doc is vague. Docs go
-   stale: when a doc and the code disagree, the code wins, and note the disagreement for your report.
-2. Choose 5 to 12 topics. A topic is a part of the system that a newcomer must understand to work on
-   it, answerable as a story: "how a request becomes a response", "how a scheduled job becomes a run",
-   "what happens on restart". Not a folder listing, not one topic per module. The catalogue is the unit
-   of documentation: one canonical walkthrough per topic, regenerated in place. If `OUT/topics.json`
-   already exists, keep its ids and change the list only where the code changed; say what you changed.
-3. Write `OUT/topics.json`:
+The rules above about steps and captions are for walkthroughs. Of them, the map keeps 1, 7, 8 and 9.
+
+1. **Use what already exists. Do not explore the whole codebase.** Read the project's own
+   documentation first: README, a docs or architecture folder, agent instruction files (`CLAUDE.md`,
+   `AGENTS.md`). If it already gives a high-level split, take it; your work is then to check it
+   against the tree, not to redo it. If there is no such documentation, do a light survey instead:
+   the top-level folders two levels deep, the entry points, the manifest, and whatever lists the
+   surface of the system (routes, schema or models, commands, jobs, screens). Read file names and
+   the first lines of the central files. Do not read implementations: that is the walkthroughs' job.
+   Docs go stale: when a doc names something the tree does not have, the tree wins; note it for
+   your report.
+
+2. **Choose how the map is cut**, one principle for the whole map, the one this project's own people
+   would use: by product domain (payments, accounts, messaging), by who uses it (admin, trainer,
+   trainee), by stage of the main flow (ways in, core, capabilities, storage), or by layer. Say which
+   in `by`. Then choose 2 to 5 groups (3 or 4 is usual) and 5 to 20 areas, at most 7 per group. An
+   area is a noun a team member would say, large enough to deserve its own walkthrough. Not one area
+   per folder, and not a question: "Scheduler", not "How jobs run". Put supporting code (tests,
+   scripts, docs, generated files) in `ignore` instead of inventing an area for it.
+
+3. **Write `OUT/map.json`.** If it already exists, keep its ids and change only what the code
+   changed; say what you changed.
    ```json
    { "project": "name", "commit": "abc1234",
-     "topics": [ { "id": "scheduler", "title": "How a scheduled job becomes a run",
-                   "goal": "One line: what the reader can do after it.",
-                   "entry": ["src/scheduler/scheduler.ts", "docs/scheduler.md"] } ] }
+     "tagline": "what the system is, in one line (12 words at most)",
+     "by": "grouped by stage of a request",
+     "intro": "One or two sentences: how the groups relate (40 words at most).",
+     "source": ["docs/architecture/overview.md"],
+     "ignore": ["test/", "docs/", "scripts/"],
+     "groups": [
+       { "title": "Ways in", "line": "Where a request comes from.",
+         "areas": [
+           { "id": "scheduler", "title": "Scheduler",
+             "line": "What it is for, in 14 words at most.",
+             "parts": ["cron jobs", "reminders", "boot jobs"],
+             "walkthrough": "How a scheduled job becomes a run",
+             "paths": ["src/scheduler/"],
+             "entry": ["src/scheduler/scheduler.ts", "docs/scheduler.md"],
+             "uses": ["orchestrator", "state"] } ] } ] }
    ```
-   `id` is a short lowercase folder name. `entry` lists the two to five files where research starts.
-4. Author the map as a short walkthrough in `OUT/content/` (one chapter, 8 to 15 steps), following
-   procedure 2 from step 3 onwards with `OUT` as the folder. It builds the system up from what it is
-   for, to its main parts and what flows between them. By its last step, one box per topic is on
-   screen, each with `href: '<topic-id>/index.html'`. The build shows a box as a link only when its
-   target exists, so topics not built yet stay plain boxes.
-5. Report the catalogue to the user and ask which topic to build first. Do not build topics unasked.
+   - `id`: a short lowercase folder name. `title`: 4 words at most.
+   - `parts`: up to five names of what is inside, three words each at most. They are what makes an
+     area recognisable ("charges, refunds, disputes"). Use the project's own names.
+   - `walkthrough`: the question its walkthrough will answer.
+   - `paths`: the folders (ending in `/`) or files that belong to the area. Every tracked file goes
+     to the area with the longest matching path; the script counts files and lines from them.
+   - `entry`: the one to five files where the walkthrough's research will start. They must exist.
+   - `uses`: the other areas this one relies on, only where the docs or the imports show it. Leave
+     it out when you do not know. A relation you guessed is worse than none.
+   - `source`: the documents the split comes from, if any. `ignore`: paths deliberately off the map.
 
-## Procedure 2: walkthrough <topic>
+4. **Build it and look at it.** From `PROJECT`:
+   ```
+   node SKILL/scripts/map.mjs OUT --shoot /tmp/map-shots
+   ```
+   (add `--src <repo>` when the project is not the current directory). The script fails, and writes
+   nothing, when a limit is broken, a path matches no file, an entry file does not exist, or the
+   areas cover less than 70% of the code that is not in `ignore`. It prints the size of every area
+   and the largest folders assigned to nothing: give each of those to an area, or to `ignore`. An
+   area far larger than the others is usually two areas; one of a few hundred lines is usually a
+   part of another. Open `map.png` and `map-focus.png`. The map must fit one screen with every text
+   whole (the script reports what does not fit). Check that a person who knows the project would
+   recognise it, and that nothing they would name first is missing.
 
-The topic is an id from `OUT/topics.json`, or a sentence from the user when no survey was run (then
-pick a short id yourself). The folder is `OUT/<topic-id>/`. If it already exists you are regenerating
+5. **Report** to the user: where the page is (`OUT/index.html`, it opens from disk); the groups and
+   areas; what the split is based on (which docs, or the light survey); what is off the map and
+   why; where docs and tree disagree. Then ask which area to build first. Do not build one unasked.
+
+## Procedure 2: walkthrough <area>
+
+The area is an id from `OUT/map.json` (its `walkthrough` line is the question to answer, its `entry`
+files are where to start), or a sentence from the user when there is no map (then pick a short id
+yourself). The folder is `OUT/<area-id>/`. If it already exists you are regenerating
 it in place: keep what is still true, do not create a second folder.
 
 1. **Pin the commit.** `git -C PROJECT rev-parse --short HEAD`. Every reference is checked against that
@@ -128,7 +176,7 @@ it in place: keep what is still true, do not create a second folder.
 
 5. **Build.** From `PROJECT`:
    ```
-   node SKILL/scripts/build.mjs OUT/<topic-id>
+   node SKILL/scripts/build.mjs OUT/<area-id>
    ```
    (add `--src <repo>` when the project is not the current directory). The build fails, and writes
    nothing, if a gate is broken or a reference does not exist at the pinned commit:
@@ -150,8 +198,8 @@ it in place: keep what is still true, do not create a second folder.
 
 6. **Look at it.** This step is not optional and not delegable to the checks.
    ```
-   node SKILL/scripts/audit.mjs OUT/<topic-id>
-   node SKILL/scripts/shoot.mjs OUT/<topic-id> /tmp/shots-<topic-id>
+   node SKILL/scripts/audit.mjs OUT/<area-id>
+   node SKILL/scripts/shoot.mjs OUT/<area-id> /tmp/shots-<area-id>
    ```
    Both can be run from anywhere. `audit` must report `rewind: ok` and `console: clean`. Its layout
    list is narrow: boxes or labels that overlap, leave the figure or overflow their box. It does not
@@ -167,7 +215,7 @@ it in place: keep what is still true, do not create a second folder.
 
 7. **Check the facts.** From `PROJECT`:
    ```
-   node SKILL/scripts/spot.mjs OUT/<topic-id> 25
+   node SKILL/scripts/spot.mjs OUT/<area-id> 25
    ```
    (`--src <repo>` as for the build) prints 25 random claims, all of them if there are fewer, with
    the code they cite. A claim is a step's caption **and the labels that step puts on screen**
@@ -176,10 +224,10 @@ it in place: keep what is still true, do not create a second folder.
    reference. Excerpts longer than 60 lines are cut, and say so: read the rest yourself. Correct what
    does not hold, rebuild, shoot the steps you changed, and keep the count for your report.
 
-8. **Refresh the map.** If `OUT/content/` exists, run `node SKILL/scripts/build.mjs OUT` so the
-   topic's box becomes a link.
+8. **Refresh the map.** If `OUT/map.json` exists, run `node SKILL/scripts/map.mjs OUT` so the
+   area's tile opens this walkthrough.
 
-9. **Report** to the user: where the page is (`OUT/<topic-id>/index.html`, it opens from disk);
+9. **Report** to the user: where the page is (`OUT/<area-id>/index.html`, it opens from disk);
    chapters and steps; the spot-check result (held / corrected, and what was wrong); anything the
    code did not let you determine; where docs and code disagree; the weakest two or three steps.
 

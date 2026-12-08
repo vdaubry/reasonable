@@ -9,7 +9,7 @@ export const sleep = ms => new Promise(r => setTimeout(r, ms));
 // target: a walkthrough folder (opened from disk) or an http(s) URL
 export const pageUrl = target => /^https?:/.test(target) ? target : 'file://' + path.resolve(target, 'index.html');
 
-export async function withPage(target, { width = 1440, height = 900 } = {}, fn) {
+export async function withPage(target, { width = 1440, height = 900, ready: isReady = '!!window.WALK' } = {}, fn) {
   const bin = CANDIDATES.find(c => c && fs.existsSync(c));
   if (!bin) throw new Error('Chrome not found: set CHROME=/path/to/chrome');
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'walk-')), port = 9400 + Math.floor(Math.random() * 500);
@@ -41,8 +41,8 @@ export async function withPage(target, { width = 1440, height = 900 } = {}, fn) 
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });   // exact viewport
     await send('Page.navigate', { url: pageUrl(target) });
     let ready = false;
-    for (let i = 0; i < 50 && !ready; i++) { await sleep(200); try { ready = await evaluate('!!window.WALK'); } catch {} }
-    if (!ready) throw new Error(`no walkthrough at ${pageUrl(target)} (build it first)\n  ` + logs.join('\n  '));
+    for (let i = 0; i < 50 && !ready; i++) { await sleep(200); try { ready = await evaluate(isReady); } catch {} }
+    if (!ready) throw new Error(`no page at ${pageUrl(target)} (build it first)\n  ` + logs.join('\n  '));
     await sleep(600);
     return await fn({ evaluate, shot, logs });
   } finally {
