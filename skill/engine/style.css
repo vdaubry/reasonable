@@ -148,6 +148,7 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
 .k-area .ns { font-size: 12.5px; color: var(--ink2, #30343c); white-space: pre-line; }
 .k-area.on.dim { opacity: .5; } .k-area.on.dim.c-new, .k-area.on.dim.c-mod, .k-area.on.dim.c-del { opacity: .92; }
 .k-area.new { border-color: transparent; } .k-area.new .nl { color: var(--ink); }
+#nodes.marked .k-area.on:not(.c-new):not(.c-mod):not(.c-del) { opacity: .4; }
 
 /* change marks: what a change adds, alters or removes. The sign carries the meaning, the colour repeats it. */
 .n .chg { display: none; position: absolute; left: -10px; top: -10px; width: 22px; height: 22px; border-radius: 50%; place-items: center; font: 700 14px/1 var(--mono); color: #fff; font-style: normal; z-index: 2; }
@@ -169,7 +170,7 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
 #capmeta .legend { display: flex; align-items: center; gap: 6px; margin-right: 10px; }
 #capmeta .legend i { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; font: 700 12px/1 var(--mono); color: #fff; font-style: normal; margin-left: 8px; }
 #capmeta .legend .c-new { background: var(--green); } #capmeta .legend .c-mod { background: var(--amber); } #capmeta .legend .c-del { background: var(--red); }
-#capmeta .legend .s-ok { background: var(--green); } #capmeta .legend .s-wait { background: var(--amber); } #capmeta .legend .s-err { background: var(--red); }
+#capmeta .legend .s-run { background: var(--accent); } #capmeta .legend .s-ok { background: var(--green); } #capmeta .legend .s-wait { background: var(--amber); } #capmeta .legend .s-err { background: var(--red); }
 
 /* edges */
 .e { opacity: 0; transition: opacity .45s ease; pointer-events: none; }

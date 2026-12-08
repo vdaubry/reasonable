@@ -137,6 +137,7 @@ screenshots work without it.
 ```
 skill/SKILL.md               the procedure the agent follows
 skill/reference/authoring.md the content format, the representations, layout guidance
+skill/reference/coldread.md  the brief for the fresh reader who checks the page before it ships
 skill/engine/                engine.js, style.css, helpers.js, index.html (template)
 skill/map/template.html      the map page (data is inlined by map.mjs)
 skill/scripts/               map, tree, build, lint, audit, shoot, spot, touch, serve (+ load, files, cdp, audit-page)

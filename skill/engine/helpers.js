@@ -32,7 +32,8 @@
       nodes['g-' + G.g.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')] = { k: 'grp', x: round(G.x + 2), y: round(G.y + 2), w: round(G.w - 4), h: round(G.h - 4), l: G.g.title, hue: G.hue };
       for (const R of squarify(G.g.areas.map(a => ({ a, v: wt(a) })).sort(by), G.x + 8, G.y + 34, G.w - 16, G.h - 42)) {
         const cw = R.w - 4, ch = R.h - 4, fits = R.a.title.length * 7.6 + 18 <= cw && ch >= 26, room = Math.floor((cw - 18) / 6.3);   // characters of the small size that fit
-        const small = R.a.title.length <= room ? R.a.title : R.a.title.slice(0, Math.max(3, room - 1)).trimEnd() + '…';
+        const cut = R.a.title.slice(0, Math.max(3, room - 1)), word = cut.replace(/\s+\S*$/, '');   // cut between words when that keeps most of it
+        const small = R.a.title.length <= room ? R.a.title : (word.length >= cut.length * .6 ? word : cut).replace(/[\s(,:–-]+$/, '') + '…';
         nodes['a-' + R.a.id] = { k: 'area', x: round(R.x + 2), y: round(R.y + 2), w: round(cw), h: round(ch), l: fits ? R.a.title : cw > 60 && ch > 18 ? `<small>${small}</small>` : '', hue: G.hue };
       }
     }

@@ -87,6 +87,11 @@ These are the product. A walkthrough that breaks one of them has failed, whateve
     request or the customer ("phase 2", "the gate", a client's name, an example value on a token) is
     introduced by the caption of the step where it first appears, in a few words. Never refer to
     something a later chapter explains.
+13. **One name per thing.** The table is `taggings`, the form says "tags", the spec says "answers":
+    pick one, in the storyboard, and use it on every box and in every caption. The name the code
+    uses appears once, as the sublabel of the element that is that thing. The same holds for people
+    ("team manager", never also "local manager" and "scoped manager"). The word list in
+    `H.meta({ words })` makes the build refuse the names you gave up.
 
 ## Procedure 1: map
 
@@ -220,6 +225,9 @@ it in place: keep what is still true, do not create a second folder.
    reference comes first. It is your plan: you need not keep it in sync after the build. It is short:
    - the one question the walkthrough answers, and the three to six things the reader must know by
      the end;
+   - the word list (rule 13): the six to twelve things and people this walkthrough talks about, each
+     with the one name you will use, what it means in five words, and the other names it goes by in
+     the code, the spec or the team's speech, which you will not use;
    - chapters, in order. Chapter 1 is the simplest true end-to-end path. Each later chapter adds one
      real complication to the picture the reader already has. A small topic is one or two chapters,
      10 to 20 steps; a large one is rarely above eight chapters and 70 steps;
@@ -227,8 +235,8 @@ it in place: keep what is still true, do not create a second folder.
      and one line per step: what appears or changes, the claim, the refs.
    Vary the representation with what the chapter has to show. Do not use one diagram type throughout.
 
-4. **Author the content.** Write `content/00.js` (title, commit, shared path prefixes) and one file
-   per chapter (`01.js`, `02.js`, …).
+4. **Author the content.** Write `content/00.js` (title, commit, the word list, shared path
+   prefixes) and one file per chapter (`01.js`, `02.js`, …).
 
 5. **Build.** From `PROJECT`:
    ```
@@ -246,6 +254,7 @@ it in place: keep what is still true, do not create a second folder.
    | every element | is shown by some step |
    | every step | changes the picture, or plays a motion |
    | states | a state or edge kind must exist for that kind of element |
+   | words | a name the word list gave up appears in no caption and on no label |
    | steps in a chapter | warning above 12 |
 
    When a gate fails, fix the content: split the step, cut the sentence, remove the unused element.
@@ -265,11 +274,19 @@ it in place: keep what is still true, do not create a second folder.
    limits it; `--wait 450` catches a step mid-transition, which is how you confirm a motion really
    plays). Open the screenshots and look at every step at least once. Look for: text cut off or outside its box;
    an arrow crossing a box or a label; two labels on top of each other; an element that appears far
-   from what it relates to; a step where the eye does not know where to go; a step where nothing
+   from what it relates to; a box joined to nothing; a step where the eye does not know where to go; a step where nothing
    seems to change; a caption that describes something not on screen. Fix the content, rebuild, shoot
    the changed steps again. Expect three or more rounds: layout is where most of the time goes.
 
-7. **Check the facts.** From `PROJECT`:
+7. **Have it read cold.** Read `SKILL/reference/coldread.md`. Shoot every step once more, give
+   the folder of screenshots and the brief from that file to a sub-agent with an empty context, and
+   fix every item it returns the way the file says: draw it, move it, cut it or rename it. This is
+   the step that makes the page readable by someone who is not you. The first two walkthroughs of
+   a change were built without it: a cold reader answered every question about them correctly and
+   still found, in each, a dozen captions stating facts their figure did not show and the same
+   thing under three names. Keep the counts (items returned, items fixed) for your report.
+
+8. **Check the facts.** From `PROJECT`:
    ```
    node SKILL/scripts/spot.mjs OUT/<area-id> 25
    ```
@@ -280,11 +297,12 @@ it in place: keep what is still true, do not create a second folder.
    reference. Excerpts longer than 60 lines are cut, and say so: read the rest yourself. Correct what
    does not hold, rebuild, shoot the steps you changed, and keep the count for your report.
 
-8. **Refresh the map.** If `OUT/map.json` exists, run `node SKILL/scripts/map.mjs OUT` so the
+9. **Refresh the map.** If `OUT/map.json` exists, run `node SKILL/scripts/map.mjs OUT` so the
    area, or its topic, opens this walkthrough.
 
-9. **Report** to the user: where the page is (`OUT/<area-id>/index.html`, it opens from disk);
-   chapters and steps; the spot-check result (held / corrected, and what was wrong); anything the
+10. **Report** to the user: where the page is (`OUT/<area-id>/index.html`, it opens from disk);
+   chapters and steps; the cold read (who read, items returned and fixed); the spot-check result
+   (held / corrected, and what was wrong); anything the
    code did not let you determine; where docs and code disagree; the weakest two or three steps.
 
 ## Procedure 3: impact <spec file | pull request | commit range>
@@ -309,8 +327,9 @@ It is a walkthrough, built with the same engine, with these differences in the r
 - **Colour keeps one meaning.** Green, amber and red marks say what the change does to an element.
   Red otherwise means refused, failed or in conflict: never use a red token or a red state for an
   example or for emphasis. A refusal the change adds is an `exit` marked `new`.
-- Rules 1 and 3 to 12 hold as written. Rule 12 matters more here than anywhere: the reader knows
-  the system, not the vocabulary of the change.
+- Rules 1 and 3 to 13 hold as written. Rules 12 and 13 matter more here than anywhere: the reader
+  knows the system, not the vocabulary of the change, and a spec, a diff and a team each bring
+  their own name for the same thing.
 
 1. **The map first.** `OUT/map.json` and `OUT/map.data.json` must exist. If there is no map, run
    procedure 1. If only `map.data.json` is missing, run `node SKILL/scripts/map.mjs OUT`.
@@ -352,6 +371,13 @@ It is a walkthrough, built with the same engine, with these differences in the r
      words. Then the areas touched mechanically, all in one step. Last step, `all: true`: how many
      areas of how many, **who will notice the change and when** (the user-visible consequence in
      one sentence), and what is not touched that one would expect to be.
+   - **Chapter 2, in short**: one or two steps, for the reader who will stop here. The same `row`
+     elements and `legend` as the last chapter, four rows at most: what the people who use the
+     product will see change (state `ok`), then the conflicts and the open points that could change
+     the decision, most serious first, in the same words as in the last chapter. Each row must be
+     understood alone, in plain words ("A nightly staff import erases the new answers"); its
+     sublabel says where it is shown ("chapter 6"). This is the one place where the page points
+     forward.
    - **One chapter per major area**, representation "change on a known picture".
    - **Last chapter, the decision**: "Before merging" for a pull request, "Before building" for a
      spec. A checklist of `row` elements, one per thing to check or decide, each with a state:
@@ -372,17 +398,24 @@ It is a walkthrough, built with the same engine, with these differences in the r
      most valuable thing on the page. Show it in the chapter where it bites, as an element of its
      own with a state (`wait` or `err`) and an arrow to what it damages, never a grey note and
      never for the first time in the last chapter: the checklist only repeats it.
+   - An element that carries a fact is attached to what the fact is about: an arrow to it, or a
+     place inside it. A box joined to nothing and a grey note under a distant box were what cold
+     readers of the first versions could not place.
+   - A colour of your own needs its legend. When a chapter sorts elements with states ("named by
+     the spec" in blue, "not named" in dashed amber), give it a `legend` saying so.
    - 20 to 40 steps in all. The reader knows the system: do not re-explain it.
 
 6. **Author the content.** `content/00.js`:
-   `H.meta({ title, subtitle, commit: '<head>', base: '<base>', kind: 'pr' })` for a pull request,
-   `H.meta({ title, subtitle, commit: '<HEAD>', kind: 'spec' })` for a spec. Every step that states a
+   `H.meta({ title, subtitle, commit: '<head>', base: '<base>', kind: 'pr', words })` for a pull
+   request, `H.meta({ title, subtitle, commit: '<HEAD>', kind: 'spec', words })` for a spec. Every step that states a
    change cites the lines that make it: the code at `head`, `base:` lines when the caption says how
    it was before, `spec:` lines for what the spec asks. A step of a spec's walkthrough cites both the
    spec lines and the current code where they land.
 
-7. **Build, look, check, report**, exactly as steps 5 to 7 and 9 of procedure 2, with
-   `OUT/changes/<short-name>` as the folder. In the spot-check, a claim about a change holds only if
+7. **Build, look, have it read cold, check, report**, exactly as steps 5 to 8 and 10 of procedure
+   2, with `OUT/changes/<short-name>` as the folder. Tell the cold reader one thing more than the
+   brief: that the walkthrough explains a change to a system, to an engineer who must decide
+   whether to accept it. In the spot-check, a claim about a change holds only if
    the cited lines differ between `base` and `head` in the way the caption says: check with
    `git diff <base> <head> -- <file>`. When the page is final, run `node SKILL/scripts/map.mjs OUT`
    once more: the map page then lists the change in its header. The report gives: where the page is; the areas reached; the

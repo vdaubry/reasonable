@@ -228,6 +228,7 @@
   function renderChrome(S) {
     const ch = CH[ci], st = ch.steps[si];
     const marked = S && [...S.vis].some(id => SIGN[(S.props[id] || S.eprops[id] || {}).chg]);
+    nodesEl.classList.toggle('marked', !!marked);   // on the map, areas the change does not reach step back as soon as one is marked
     [...rail.querySelectorAll('button')].forEach((b, i) => b.className = i === ci ? 'now' : i < ci ? 'done' : '');
     $('#ticks').innerHTML = ch.steps.map((_, i) => `<i data-s="${i}" class="${i === si ? 'now' : i < si ? 'done' : ''}"></i>`).join('');
     const before = CH.slice(0, ci).reduce((n, c) => n + c.steps.length, 0), total = CH.reduce((n, c) => n + c.steps.length, 0);

@@ -6,14 +6,21 @@ the folder into a page.
 
 ## The files
 
-`content/00.js` gives the title, the pinned commit, and any path prefixes the chapters share:
+`content/00.js` gives the title, the pinned commit, the word list, and any path prefixes the
+chapters share:
 
 ```js
 (() => {
-  window.H.meta({ title: 'Acme scheduler', subtitle: 'how a job becomes a run', commit: 'abc1234' });
+  window.H.meta({ title: 'Acme scheduler', subtitle: 'how a job becomes a run', commit: 'abc1234',
+    words: { run: 'execution, job instance, attempt', 'due job': 'pending job, ready job' } });
   Object.assign(window.H, { S: 'src/scheduler/scheduler.ts:', Q: 'src/queue/worker.ts:' });
 })();
 ```
+
+`words` is rule 13 made checkable: each key is the one name you use for a thing, its value the other
+names the same thing goes by (in the code, the spec, the team's speech), separated by commas. The
+build fails when one of those other names appears in a caption or on a label. A sublabel and text
+in `<code>` are not checked: that is where the code's own name appears, once.
 
 Each chapter is one file (`01.js`, `02.js`, …) that calls `H.add` once:
 
@@ -218,6 +225,11 @@ full width (`row(36, y, 1528, 44, 'The nightly import deletes the answers', 'it 
 52 px apart). The chapter carries `legend: { err: 'conflict', wait: 'open', ok: 'covered' }` (the
 words are yours: "settled", "to decide"), shown beside the step counter. Rows already shown are not
 dimmed when the next arrives: add `keep: true` to each. Order and wording: procedure 3 of SKILL.md.
+The "in short" chapter of an impact walkthrough is the same thing with four rows at most.
+
+A `legend` names any of the states `ok`, `wait`, `err` and `run` (blue). Use it in any chapter where
+a state sorts elements into kinds of your own (`legend: { run: 'named by the spec', wait: 'not
+named' }`): a colour the reader has to guess is noise.
 
 **Change on a known picture** — the representation of every chapter after the first. Open with one
 `known` step: the part of the area the change touches, drawn as the reader knows it (when the area

@@ -13,6 +13,11 @@ export function lint(doc) {
   const m = doc.meta || {};
   for (const k of ['title', 'commit']) if (!m[k]) errors.push(`meta: "${k}" is missing (call H.meta({ title, subtitle, commit }) in content/00.js)`);
   if (!doc.chapters.length) errors.push('no chapters');
+  // one name per thing: meta.words = { 'the name used': 'other names, given up' }
+  const given = Object.entries(m.words || {}).flatMap(([name, others]) => (Array.isArray(others) ? others : String(others).split(',')).map(o => o.trim()).filter(Boolean).map(o => ({ name, o, re: new RegExp(`(^|[^\\w-])${o.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}(e?s)?(?![\\w-])`, 'i') })));
+  const plain = t => strip(String(t || '').replace(/<code>[\s\S]*?<\/code>/g, ' '));
+  const named = (t, where) => { const p = plain(t); for (const g of given) if (g.re.test(p)) errors.push(`${where}: "${g.o}" is another name for "${g.name}" (meta.words): one name per thing`); };
+  if (!m.words) warnings.push('meta: no word list (H.meta({ words: { name: "other names" } })): nothing checks that a thing keeps one name');
   const chIds = new Set();
   doc.chapters.forEach((ch, c) => {
     const at = s => `${c + 1}.${s + 1}`;
@@ -34,6 +39,8 @@ export function lint(doc) {
     for (const id of ids) chgOk(id, nodes[id] || edges[id], `chapter ${c + 1}`);
     // a box is named the way the team would say it aloud; the identifier, if the reader would search for it, goes in the sublabel
     for (const [id, n] of Object.entries(nodes)) if (!['code', 'tok', 'store', 'area', 'grp', 'note'].includes(n.k) && CODE_LIKE.test(strip(n.l))) warnings.push(`chapter ${c + 1}: the label of "${id}" reads like code ("${strip(n.l)}"): name it in words, keep the identifier for the sublabel`);
+    for (const [id, n] of Object.entries(nodes)) named(n.l, `chapter ${c + 1}, label of "${id}"`);
+    for (const [id, e] of Object.entries(edges)) named(e.l, `chapter ${c + 1}, label of arrow "${id}"`);
     if (ch.legend) for (const k of Object.keys(ch.legend)) if (!STATES.node.includes(k)) errors.push(`chapter ${c + 1}: legend names "${k}", which is not a state`);
     if (!ch.steps?.length) { errors.push(`chapter ${c + 1}: no steps`); return; }
     if (ch.steps.length > LIMITS.stepsPerChapter) warnings.push(`chapter ${c + 1}: ${ch.steps.length} steps (above ${LIMITS.stepsPerChapter}: consider splitting the chapter)`);
@@ -53,6 +60,8 @@ export function lint(doc) {
       else if (fresh.length > LIMITS.newPerStep) errors.push(`${at(s)}: ${fresh.length} new elements in one step (max ${LIMITS.newPerStep}): ${fresh.join(' ')}`);
       const n = strip(st.cap).split(' ').filter(Boolean).length;
       if (!n) errors.push(`${at(s)}: no caption`);
+      named(st.cap, at(s));
+      for (const [id, v] of Object.entries(st.set || {})) if (v.l) named(v.l, `${at(s)}, label set on "${id}"`);
       if (n > LIMITS.captionWords) errors.push(`${at(s)}: caption is ${n} words (max ${LIMITS.captionWords})`);
       const idents = (st.cap.match(/<code>/g) || []).length;
       if (idents > LIMITS.captionIdentifiers) warnings.push(`${at(s)}: ${idents} identifiers in one caption (above ${LIMITS.captionIdentifiers}): say what the code does, name at most the one the reader would search for`);
