@@ -26,21 +26,25 @@
     const area = p.k === 'area' && window.MAP && window.MAP.groups.flatMap(g => g.areas).find(a => 'a-' + a.id === id);   // a small area on the map carries no label
     return plain(p.l) || (area ? area.title : id);
   }
-  const SUGGEST = {
+  const SUGGEST = {   // a question that fits what was clicked: a part of the system does something; an example value, a note or a state shows something
     node: ['What does it do, exactly?', 'Who calls it, and when?', 'What happens when it fails?'],
+    shown: ['What does this show, exactly?', 'Where does it come from in the code?', 'When would it look different?'],
     edge: ['What travels on this arrow?', 'What triggers it?', 'What if it never arrives?'],
     step: ['Explain this step another way', 'What is the one thing to remember here?', 'Show me the full path as a figure'],
-    changed: ['What exactly changes here?', 'What did it do before?', 'What could this break?'],
+    changed: ['What exactly changes here?', 'How was it before?', 'What could this break?'],
     area: ['What changes in this area?', 'Which files carry the change?', 'What depends on this area?'],
   };
+  const PARTS = ['box', 'mod', 'ext', 'store', 'solid', 'lane', 'guard', 'life'];
   function header() {
     const { step, ch } = here(), p = picked && props(picked);
     if (picked && (!p || !document.querySelector(`[data-id="${CSS.escape(picked)}"].on`))) picked = null;   // the element left the screen with the step
     panel.querySelector('.crumb').textContent = `${D.meta.title} › ${ch.short || ch.title} › step ${step}`;
     panel.querySelector('.what').textContent = picked ? label(picked) : 'This step';
     document.querySelectorAll('.asked').forEach(e => e.classList.remove('asked'));
-    if (picked) document.querySelector(`[data-id="${CSS.escape(picked)}"].on`)?.classList.add('asked');
-    const kind = !picked ? 'step' : (ch.edges || {})[picked] ? 'edge' : props(picked).k === 'area' ? 'area' : impact && props(picked).chg ? 'changed' : 'node';
+    const drawn = picked && document.querySelector(`[data-id="${CSS.escape(picked)}"].on`);
+    if (drawn) drawn.classList.add('asked');
+    const marked = impact && drawn && /(^| )c-(new|mod|del)( |$)/.test(drawn.getAttribute('class'));   // as drawn at this step: a step can mark what the chapter declared unmarked
+    const kind = !picked ? 'step' : p.k === 'area' ? 'area' : marked ? 'changed' : (ch.edges || {})[picked] ? 'edge' : PARTS.includes(p.k || 'box') ? 'node' : 'shown';
     chips.replaceChildren(...SUGGEST[kind].map(t => { const b = el('button', '', t); b.type = 'button'; b.onclick = () => ask(t); return b; }));
     input.placeholder = picked ? `Ask about ${label(picked)}…` : 'Ask about this step…';
   }
