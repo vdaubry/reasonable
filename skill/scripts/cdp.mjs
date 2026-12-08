@@ -38,8 +38,12 @@ export async function withPage(target, { width = 1440, height = 900 } = {}, fn) 
     };
     const shot = async file => fs.writeFileSync(file, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).result.data, 'base64'));
     for (const d of ['Runtime', 'Network', 'Log', 'Page']) await send(d + '.enable');
-    await send('Page.navigate', { url: pageUrl(target) }); await sleep(900);
-    if (!(await evaluate('!!window.WALK'))) throw new Error(`no walkthrough at ${pageUrl(target)} (build it first)`);
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });   // exact viewport
+    await send('Page.navigate', { url: pageUrl(target) });
+    let ready = false;
+    for (let i = 0; i < 50 && !ready; i++) { await sleep(200); try { ready = await evaluate('!!window.WALK'); } catch {} }
+    if (!ready) throw new Error(`no walkthrough at ${pageUrl(target)} (build it first)\n  ` + logs.join('\n  '));
+    await sleep(600);
     return await fn({ evaluate, shot, logs });
   } finally {
     try { chrome.kill('SIGKILL'); } catch {}
