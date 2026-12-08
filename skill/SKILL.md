@@ -280,7 +280,9 @@ it in place: keep what is still true, do not create a second folder.
 
 7. **Have it read cold.** Read `SKILL/reference/coldread.md`. Shoot every step once more, give
    the folder of screenshots and the brief from that file to a sub-agent with an empty context, and
-   fix every item it returns the way the file says: draw it, move it, cut it or rename it. This is
+   fix every item it returns the way the file says: draw it, move it, cut it or rename it. Wait for
+   its report before doing anything else: a reader left running in the background while you finish
+   reports on a page you have already declared done. This is
    the step that makes the page readable by someone who is not you. The first two walkthroughs of
    a change were built without it: a cold reader answered every question about them correctly and
    still found, in each, a dozen captions stating facts their figure did not show and the same
@@ -377,7 +379,8 @@ It is a walkthrough, built with the same engine, with these differences in the r
      the decision, most serious first, in the same words as in the last chapter. Each row must be
      understood alone, in plain words ("A nightly staff import erases the new answers"); its
      sublabel says where it is shown ("chapter 6"). This is the one place where the page points
-     forward.
+     forward. The caption says what the rows say ("Two conflicts with code the change does not
+     touch, and one open point"), never what the chapter is for.
    - **One chapter per major area**, representation "change on a known picture".
    - **Last chapter, the decision**: "Before merging" for a pull request, "Before building" for a
      spec. A checklist of `row` elements, one per thing to check or decide, each with a state:

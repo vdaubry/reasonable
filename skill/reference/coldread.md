@@ -52,5 +52,9 @@ Every item is fixed in the content, in one of four ways, chosen in this order:
 Do not answer an item by adding words to a caption: a caption that explains more is the defect, not
 the cure. Do not argue with an item: if a careful reader did not see it, it is not there.
 
+Expect thirty to seventy items on a walkthrough of forty steps, and to fix two thirds of them. An
+item you leave is left for a reason you can state in your report (the procedure requires that
+sentence; the term is one every engineer of the team knows), never because the fix is work.
+
 Rebuild, shoot the steps you changed and look at them. One round is the rule. Run a second, with a
 new reader, only when the first returned more than fifteen items under points 1 and 2 together.
