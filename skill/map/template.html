@@ -16,7 +16,11 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
 body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
 #stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; user-select: none; overflow: hidden; }
 #top { position: absolute; left: 0; top: 0; width: 1600px; height: 58px; display: flex; align-items: center; padding: 0 28px; gap: 22px; border-bottom: 1px solid var(--line); }
-#title { font-size: 17px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; }
+#title { font-size: 17px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#changes { margin-left: auto; display: flex; align-items: center; gap: 7px; font: 500 13px var(--mono); color: var(--grey); white-space: nowrap; }
+#changes:empty { display: none; } #changes:not(:empty) + #meta { margin-left: 0; }
+#changes a { font: 560 13.5px var(--sans); color: var(--accent); text-decoration: none; border: 1.2px solid var(--line); border-radius: 999px; padding: 3px 11px; background: #fff; }
+#changes a:hover { border-color: var(--accent); }
 #title span { color: var(--grey); font-weight: 450; }
 #meta { margin-left: auto; font: 500 13px var(--mono); color: var(--grey); letter-spacing: -.01em; white-space: nowrap; }
 
@@ -47,7 +51,7 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
 </head>
 <body>
 <div id="stage">
-  <header id="top"><div id="title">{{PROJECT}} <span>· {{TAGLINE}}</span></div><div id="meta"></div></header>
+  <header id="top"><div id="title">{{PROJECT}} <span>· {{TAGLINE}}</span></div><div id="changes"></div><div id="meta"></div></header>
   <svg id="plot" viewBox="0 0 1600 722"><g id="map"></g><g id="zoom"></g></svg>
   <footer id="cap"><div id="capmeta"></div><div id="captext"></div><div id="keys"></div></footer>
 </div>
@@ -137,6 +141,8 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
     }
   }
   $('#meta').textContent = `${areas.size} areas · ${k(D.total.files)} files · ${k(D.total.lines)} lines · commit ${D.commit}`;
+  const CH = D.changes || [];   // impact walkthroughs of this project: a pull request, a spec
+  if (CH.length) $('#changes').innerHTML = 'changes explained' + CH.slice(0, 2).map(c => `<a href="changes/${encodeURIComponent(c.name)}/index.html">${c.kind === 'spec' ? 'spec · ' : ''}${esc(c.title)} ↗</a>`).join('') + (CH.length > 2 ? `<span>+${CH.length - 2}</span>` : '');
 
   const usedBy = id => [...areas.values()].filter(a => a.uses.includes(id)).map(a => a.id);
   const names = ids => ids.map(i => areas.get(i).title).join(', ');

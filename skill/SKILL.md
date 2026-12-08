@@ -384,7 +384,8 @@ It is a walkthrough, built with the same engine, with these differences in the r
 7. **Build, look, check, report**, exactly as steps 5 to 7 and 9 of procedure 2, with
    `OUT/changes/<short-name>` as the folder. In the spot-check, a claim about a change holds only if
    the cited lines differ between `base` and `head` in the way the caption says: check with
-   `git diff <base> <head> -- <file>`. The report gives: where the page is; the areas reached; the
+   `git diff <base> <head> -- <file>`. When the page is final, run `node SKILL/scripts/map.mjs OUT`
+   once more: the map page then lists the change in its header. The report gives: where the page is; the areas reached; the
    three to five consequences that matter most; every row of the last chapter that is `wait` or
    `err`; what you could not determine.
 

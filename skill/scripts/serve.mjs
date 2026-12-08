@@ -141,6 +141,17 @@ async function chat(req, res, mount, dir) {
   } catch (e) { send({ t: 'error', text: e.message }); finish(); }
 }
 
+/* the home page when several projects are served: each project, its map, its walkthroughs and the changes explained */
+function home() {
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const found = (root, rel = '', depth = 0) => !fs.existsSync(path.join(root, rel)) || depth > 2 ? [] : fs.readdirSync(path.join(root, rel), { withFileTypes: true }).filter(d => d.isDirectory() && !d.name.startsWith('.'))
+    .flatMap(d => { const r = path.posix.join(rel, d.name); return fs.existsSync(path.join(root, r, 'content')) && fs.existsSync(path.join(root, r, 'index.html')) ? [r] : found(root, r, depth + 1); });
+  const item = (m, r) => { try { const meta = walkthrough(path.join(m.out, r)).meta; return `<li><a href="${esc(m.prefix + '/' + r + '/')}">${esc(meta.title)}</a> <span>${meta.kind === 'pr' ? 'pull request' : meta.kind === 'spec' ? 'spec' : 'walkthrough'} · ${esc(meta.subtitle || '')}</span></li>`; } catch { return ''; } };
+  const block = m => { let name = m.prefix.slice(1); try { name = JSON.parse(fs.readFileSync(path.join(m.out, 'map.json'), 'utf8')).project || name; } catch {}
+    return `<section><h2>${esc(name)}</h2><ul>${fs.existsSync(path.join(m.out, 'index.html')) ? `<li><a href="${esc(m.prefix)}/">The map</a> <span>one picture of the project</span></li>` : ''}${found(m.out).sort().map(r => item(m, r)).join('')}</ul></section>`; };
+  return `<!doctype html><meta charset="utf-8"><title>Walkthroughs</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Arial,sans-serif;color:#0b0d12;background:#fbfbfd;max-width:760px;margin:56px auto;padding:0 24px}h1{font-size:22px;letter-spacing:-.01em}h2{font-size:16px;margin:30px 0 6px}ul{list-style:none;padding:0;margin:0}li{padding:5px 0;border-top:1px solid #e6e8ee}a{color:#0071e3;text-decoration:none;font-weight:600}span{color:#6e7480;font-size:14px;margin-left:8px}p{color:#6e7480}</style><h1>Walkthroughs</h1><p>Click any box, arrow or caption in a walkthrough to ask about it.</p>${mounts.slice().sort((a, b) => a.prefix.localeCompare(b.prefix)).map(block).join('')}`;
+}
+
 /* ── pages ── */
 const inside = (root, p) => { const f = path.resolve(root, '.' + path.posix.normalize('/' + p)); return f === root || f.startsWith(root + path.sep) ? f : null; };
 http.createServer(async (req, res) => {
@@ -148,7 +159,7 @@ http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x'); let p = decodeURIComponent(url.pathname);
     res.setHeader('content-security-policy', CSP); res.setHeader('x-content-type-options', 'nosniff'); res.setHeader('referrer-policy', 'no-referrer');
     if (p.startsWith('/_ask/')) { const f = inside(CHAT, p.slice(6)); if (!f || !fs.existsSync(f)) return res.writeHead(404).end(); return res.writeHead(200, { 'content-type': TYPES[path.extname(f).slice(1)], 'cache-control': 'no-cache' }).end(fs.readFileSync(f)); }
-    const mount = mounts.find(m => p === m.prefix || p.startsWith(m.prefix + '/')); if (!mount) return res.writeHead(mounts.length === 1 || p !== '/' ? 404 : 200, { 'content-type': TYPES.html }).end(p === '/' ? mounts.map(m => `<p><a href="${m.prefix}/">${m.prefix}</a>`).join('') : '');
+    const mount = mounts.find(m => p === m.prefix || p.startsWith(m.prefix + '/')); if (!mount) return p === '/' ? res.writeHead(200, { 'content-type': TYPES.html, 'cache-control': 'no-cache' }).end(home()) : res.writeHead(404).end();
     p = p.slice(mount.prefix.length) || '/';
     if (req.method === 'POST' && p.endsWith('/_chat')) {
       const dir = inside(mount.out, p.slice(0, -6)); if (!dir || !fs.existsSync(path.join(dir, 'content'))) return res.writeHead(404).end();

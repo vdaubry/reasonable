@@ -3,6 +3,7 @@
 // usage: node map.mjs <OUT> [--src <source-repo>] [--shoot <dir>]     (--src defaults to the current directory)
 import fs from 'node:fs'; import path from 'node:path';
 import { listFiles, countLines, match, TEST, NOT_CODE, k } from './files.mjs';
+import { loadDoc } from './load.mjs';
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const args = process.argv.slice(2);
 const opt = name => { const i = args.indexOf('--' + name); return i >= 0 ? args.splice(i, 2)[1] : null; };
@@ -94,7 +95,12 @@ const esc = s => String(s || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&
 const ign = [...ignored, ['tests', tests]].filter(([, n]) => n).sort((x, y) => y[1] - x[1]);
 const off = [...ign.slice(0, 4).map(([p, n], i) => `${p} ${k(n)}${i ? '' : ' lines'}`), ...(ign.length > 4 ? [`${ign.length - 4} more`] : []), ...(unmapped ? [`not assigned to an area: ${Math.round((1 - cover) * 100)}%`] : [])];
 const builtTopics = a => Object.fromEntries((a.topics || []).map(t => [t, `${a.id}--${slug(t)}`]).filter(([, d]) => fs.existsSync(path.join(OUT, d, 'index.html'))));
-const data = { project: map.project, commit: map.commit, by: map.by, intro: map.intro, off: off.length ? 'Off the map: ' + off.join(' · ') : '',
+// the changes explained so far (OUT/changes/<name>/, built by the impact procedure), newest first
+const changesDir = path.join(OUT, 'changes');
+const changes = (fs.existsSync(changesDir) ? fs.readdirSync(changesDir) : []).filter(n => fs.existsSync(path.join(changesDir, n, 'index.html')) && fs.existsSync(path.join(changesDir, n, 'content')))
+  .map(n => { try { const m = loadDoc(path.join(changesDir, n)).doc.meta; return { name: n, title: m.title, kind: m.kind || 'change', at: fs.statSync(path.join(changesDir, n, 'index.html')).mtimeMs }; } catch { return null; } })
+  .filter(Boolean).sort((x, y) => y.at - x.at).map(({ at, ...c }) => c);
+const data = { project: map.project, commit: map.commit, by: map.by, intro: map.intro, off: off.length ? 'Off the map: ' + off.join(' · ') : '', changes,
   total: { files: [...size.values()].reduce((n, s) => n + s.files, 0), lines: mapped },
   groups: groups.map(g => ({ title: g.title, line: g.line, areas: g.areas.map(a => ({ id: a.id, title: a.title, line: a.line, walkthrough: a.walkthrough, paths: a.paths, topics: a.topics, builtTopics: builtTopics(a), uses: a.uses || [], ...size.get(a.id), built: fs.existsSync(path.join(OUT, a.id, 'index.html')) })) })) };
 fs.writeFileSync(path.join(OUT, 'map.data.json'), JSON.stringify(data) + '\n');   // the measured map: an impact walkthrough draws its first chapter from it
