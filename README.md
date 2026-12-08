@@ -58,9 +58,9 @@ writes, under `walkthroughs/` in the project (another folder can be named):
   An area is the unit of documentation: one canonical walkthrough per area, regenerated in place;
   never one document per question.
 - `index.html`: the map page, a treemap on one screen. A block per group, a cell per area, surface =
-  measured lines of code, with what is inside each area drawn as texture. Pointing at an area names
-  its contents and what it relies on; selecting it opens its walkthrough, or gives the command that
-  builds it.
+  measured lines of code, with the area's topics inside it as named chips. Pointing at an area names
+  what it relies on; selecting it opens the area in place and lists the whole area and each topic,
+  each opening its walkthrough or giving the command that builds it.
 
 **walkthrough \<area\>** researches the area in the code, writes a storyboard, authors the content,
 builds, looks at screenshots of every step and fixes them, spot-checks the claims, and leaves a

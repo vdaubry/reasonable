@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,">
 <style>
 :root {
-  --ink: #0b0d12; --grey: #6e7480; --line: #d9dce3; --soft: #f1f2f5; --bg: #fbfbfd; --accent: #0071e3;
+  --ink: #0b0d12; --ink2: #30343c; --grey: #6e7480; --line: #d9dce3; --soft: #f1f2f5; --bg: #fbfbfd; --accent: #0071e3;
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Inter, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
 }
@@ -20,20 +20,25 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
 #title span { color: var(--grey); font-weight: 450; }
 #meta { margin-left: auto; font: 500 13px var(--mono); color: var(--grey); letter-spacing: -.01em; white-space: nowrap; }
 
-/* the map: a treemap, one block per group, one cell per area, area = lines of code */
+/* the map: a treemap, one block per group, one cell per area (surface = lines of code), the area's topics as chips */
 #plot { position: absolute; left: 0; top: 58px; width: 1600px; height: 722px; }
-#plot text { font-family: var(--sans); fill: var(--ink); pointer-events: none; }
+#plot text { font-family: var(--sans); fill: var(--ink); pointer-events: none; letter-spacing: -.012em; }
 #plot .mono { font-family: var(--mono); letter-spacing: -.02em; }
 .area { cursor: pointer; transition: opacity .25s; }
 .area .edge { fill: none; stroke: transparent; stroke-width: 2.5; transition: stroke .2s; }
 .area.built .edge { stroke: var(--ink); stroke-width: 1.6; }
 .area.me .edge { stroke: var(--ink); stroke-width: 2.5; }
-#plot.focus .area:not(.me):not(.rel) { opacity: .28; }
+#map.focus .area:not(.me):not(.rel) { opacity: .28; }
+/* an opened area: its cell grows in place and lists the whole area, then each topic, as rows to select */
+#zoom rect.sheet { transition: x .38s cubic-bezier(.6,0,.3,1), y .38s cubic-bezier(.6,0,.3,1), width .38s cubic-bezier(.6,0,.3,1), height .38s cubic-bezier(.6,0,.3,1); filter: drop-shadow(0 10px 28px rgba(11,13,18,.16)); }
+#zoom .veil { opacity: 0; transition: opacity .3s; } #zoom.on .veil { opacity: .62; }
+#zoom .inside { opacity: 0; transition: opacity .2s; } #zoom.open .inside { opacity: 1; }
+.row { cursor: pointer; } .row rect { transition: stroke .2s; stroke: transparent; stroke-width: 2; } .row:hover rect { stroke: var(--ink); }
 
 #cap { position: absolute; left: 0; top: 780px; width: 1600px; height: 120px; padding: 14px 48px 0 48px; border-top: 1px solid var(--line); background: var(--bg); }
 #capmeta { font: 500 13px var(--mono); color: var(--grey); letter-spacing: -.01em; height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 1080px; }
 #capmeta b { color: var(--accent); font-weight: 600; }
-#captext { margin-top: 5px; font-size: 21px; line-height: 1.32; letter-spacing: -.014em; color: #30343c; max-width: 1480px; }
+#captext { margin-top: 5px; font-size: 21px; line-height: 1.32; letter-spacing: -.014em; color: var(--ink2); max-width: 1480px; }
 #captext b { color: var(--ink); font-weight: 670; }
 #captext small { font-size: 15.5px; color: var(--grey); }
 #keys { position: absolute; right: 48px; top: 14px; font: 500 12.5px var(--mono); color: #9aa0ab; }
@@ -43,18 +48,21 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
 <body>
 <div id="stage">
   <header id="top"><div id="title">{{PROJECT}} <span>· {{TAGLINE}}</span></div><div id="meta"></div></header>
-  <svg id="plot" viewBox="0 0 1600 722"></svg>
+  <svg id="plot" viewBox="0 0 1600 722"><g id="map"></g><g id="zoom"></g></svg>
   <footer id="cap"><div id="capmeta"></div><div id="captext"></div><div id="keys"></div></footer>
 </div>
 <script>window.MAP_DATA = /*DATA*/null;</script>
 <script>
 (() => {
-  const D = window.MAP_DATA, $ = s => document.querySelector(s), stage = $('#stage'), plot = $('#plot');
+  const D = window.MAP_DATA, $ = s => document.querySelector(s), stage = $('#stage'), map = $('#map'), zoom = $('#zoom');
   const HUES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];   // one per group, in the order of map.json
+  const SANS = getComputedStyle(document.body).fontFamily, INK = '#0b0d12', INK2 = '#30343c', PLOT = { x: 26, y: 16, w: 1548, h: 692 };
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const k = n => n >= 10000 ? Math.round(n / 1000) + 'k' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
   const tint = (hex, t) => '#' + [1, 3, 5].map((i, j) => Math.round(parseInt(hex.slice(i, i + 2), 16) * t + [251, 251, 253][j] * (1 - t)).toString(16).padStart(2, '0')).join('');
   const el = (parent, tag, attrs = {}, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const a in attrs) e.setAttribute(a, attrs[a]); if (text != null) e.textContent = text; parent.appendChild(e); return e; };
+  const pen = document.createElement('canvas').getContext('2d');
+  const tw = (t, size, weight = 500) => { pen.font = `${weight} ${size}px ${SANS}`; return pen.measureText(t).width; };
   const fit = () => { const s = Math.min(innerWidth / 1600, innerHeight / 900); stage.style.transform = `translate(${(innerWidth - 1600 * s) / 2}px,${(innerHeight - 900 * s) / 2}px) scale(${s})`; };
   addEventListener('resize', fit); fit();
 
@@ -73,35 +81,55 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
     }
     return out;
   }
-  const bySize = (a, b) => b.v - a.v;
-  const areas = new Map(), els = new Map(), hidden = [];
+
+  // the area's name: the largest size that fits its cell, never larger than the cell deserves; else on two lines;
+  // else cut short, and reported by the checks
+  function heading(n, a, x, y, w, h) {
+    const name = a.title + (a.built ? ' ↗' : ''), cap = w * h > 70000 ? 21 : w * h > 26000 ? 17 : 15, words = name.split(' ');
+    if (h < 24 || w < 40) { hidden.push(a.id); return y + 12; }
+    let size = [21, 19, 17, 15, 13.5, 12, 11].filter(s => s <= cap).find(s => tw(name, s, 660) + 24 <= w), lines = [name];
+    if (!size && words.length > 1 && h > 56) for (const s of [13.5, 12, 11]) {
+      const two = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')]).sort((p, q) => Math.max(...p.map(t => tw(t, s, 660))) - Math.max(...q.map(t => tw(t, s, 660))))[0];
+      if (Math.max(...two.map(t => tw(t, s, 660))) + 20 <= w) { size = s; lines = two; break; }
+    }
+    if (!size) { hidden.push(a.id); size = 11; let t = name; while (t.length > 1 && tw(t + '…', 11, 660) + 20 > w) t = t.slice(0, -1); lines = [t.trim() + '…']; }
+    const first = y + size + (size > 16 ? 11 : 9), base = first + (lines.length - 1) * (size + 3);
+    lines.forEach((t, i) => el(n, 'text', { x: x + (lines.length > 1 || size === 11 ? 10 : 12), y: first + i * (size + 3), 'font-size': size, 'font-weight': 660 }, t));
+    if (lines.length === 1 && tw(name, size, 660) + 24 + 46 <= w) el(n, 'text', { x: x + w - 12, y: base, 'font-size': 12, 'text-anchor': 'end', class: 'mono', fill: INK2, opacity: .7 }, k(a.lines));
+    return base;
+  }
+  // the topics: one chip each, at the largest size that holds them all; when even the smallest does not, the rest is counted
+  function chips(n, a, x, y, w, h, base) {
+    const N = a.topics.length, left = x + 10, right = x + w - 10, top = base + 13, bottom = y + h - 7, cap = w * h > 90000 ? 16 : w * h > 45000 ? 14.5 : w * h > 18000 ? 13 : 12;
+    if (!N || bottom - top < 20) return;
+    const flow = (labels, size) => { const ph = size + 14, pad = size > 13 ? 12 : 9; let cx = left, cy = top; const out = [];
+      for (const l of labels) { const pw = tw(l.t, size, 520) + pad * 2; if (pw > right - left) return null;
+        if (cx + pw > right) { cx = left; cy += ph + 6; } if (cy + ph > bottom) return null; out.push({ ...l, x: cx, y: cy, w: pw, h: ph, size }); cx += pw + 6; }
+      return out; };
+    const all = a.topics.map(t => ({ t }));
+    let placed = [16, 14.5, 13, 12, 11].filter(s => s <= cap).reduce((found, s) => found || flow(all, s), null);
+    for (let keep = N - 1; !placed && keep >= 0; keep--) placed = flow([...all.slice(0, keep), { t: keep ? `+${N - keep}` : `${N} topics`, ghost: 1 }], 11);
+    for (const p of placed || []) {
+      if (p.ghost) el(n, 'rect', { x: p.x + .5, y: p.y + .5, width: p.w - 1, height: p.h - 1, rx: p.h / 2, fill: 'none', stroke: INK, 'stroke-opacity': .3 });
+      else el(n, 'rect', { x: p.x, y: p.y, width: p.w, height: p.h, rx: p.h / 2, fill: '#fff', 'fill-opacity': .82 });
+      el(n, 'text', { x: p.x + p.w / 2, y: p.y + p.h / 2 + p.size * .35, 'font-size': p.size, 'font-weight': 520, 'text-anchor': 'middle', fill: p.ghost ? INK2 : INK }, p.t);
+    }
+  }
+
+  const bySize = (a, b) => b.v - a.v, areas = new Map(), els = new Map(), hidden = [];
   const groups = D.groups.map((g, i) => ({ g, hue: HUES[i % HUES.length], v: Math.max(1, g.areas.reduce((n, a) => n + a.lines, 0)) })).sort(bySize);
-  for (const G of squarify(groups, 26, 16, 1548, 692)) {
+  for (const G of squarify(groups, PLOT.x, PLOT.y, PLOT.w, PLOT.h)) {
     const g = G.g, hue = G.hue;
-    el(plot, 'rect', { x: G.x + 2, y: G.y + 2, width: G.w - 4, height: G.h - 4, rx: 10, fill: tint(hue, .08), stroke: hue, 'stroke-width': 1.5 });
-    el(plot, 'text', { x: G.x + 16, y: G.y + 27, 'font-size': 17, 'font-weight': 670 }, g.title);
-    el(plot, 'text', { x: G.x + G.w - 16, y: G.y + 27, 'font-size': 12.5, 'text-anchor': 'end', class: 'mono', opacity: .55 }, k(G.v) + ' lines');
+    el(map, 'rect', { x: G.x + 2, y: G.y + 2, width: G.w - 4, height: G.h - 4, rx: 12, fill: tint(hue, .08), stroke: hue, 'stroke-width': 1.5 });
+    el(map, 'text', { x: G.x + 17, y: G.y + 28, 'font-size': 17.5, 'font-weight': 690 }, g.title);
+    if (tw(g.title, 17.5, 690) + 110 < G.w) el(map, 'text', { x: G.x + G.w - 17, y: G.y + 28, 'font-size': 12.5, 'text-anchor': 'end', class: 'mono', fill: INK2, opacity: .7 }, k(G.v) + ' lines');
     const cells = g.areas.map(a => ({ a, v: Math.max(1, a.lines) })).sort(bySize);
-    for (const R of squarify(cells, G.x + 7, G.y + 36, G.w - 14, G.h - 43)) {
-      const a = R.a, n = el(plot, 'g', { class: 'area' + (a.built ? ' built' : '') });
-      areas.set(a.id, { ...a, group: g.title }); els.set(a.id, n);
-      const x = R.x + 2, y = R.y + 2, w = R.w - 4, h = R.h - 4, name = a.title + (a.built ? ' ↗' : '');
-      el(n, 'rect', { x, y, width: w, height: h, rx: 7, fill: tint(hue, .26) });
-      // what is inside, as unnamed texture: how many pieces the area is made of, and how unequal they are
-      // the name: one line, else smaller, else on two lines; an area with no room for it is reported by the checks
-      const words = name.split(' '), cut = Math.ceil(words.length / 2), two = [words.slice(0, cut).join(' '), words.slice(cut).join(' ')];
-      const label = name.length * 8.4 + 20 < w ? { size: 15, lines: [name] } : name.length * 7.3 + 18 < w ? { size: 13, lines: [name] }
-        : words.length > 1 && Math.max(...two.map(t => t.length)) * 7.3 + 18 < w && h > 44 ? { size: 13, lines: two } : null;
-      const head = label ? 14 + label.lines.length * 16 : 8;
-      if (h > head + 40 && w > 70 && a.kids.length > 1) for (const c of squarify(a.kids.map(([t, v]) => ({ t, v: Math.max(1, v) })).sort(bySize), x + 5, y + head, w - 10, h - head - 5)) {
-        const kid = el(n, 'g', { class: 'kid' });
-        el(kid, 'rect', { x: c.x + 1.5, y: c.y + 1.5, width: Math.max(0, c.w - 3), height: Math.max(0, c.h - 3), rx: 4, fill: tint(hue, .42) });
-      }
-      if (label && h > 26) {
-        label.lines.forEach((t, i) => el(n, 'text', { x: x + 11, y: y + 21 + i * 16, 'font-size': label.size, 'font-weight': 640 }, t));
-        if (label.lines.length === 1 && name.length * (label.size === 15 ? 8.4 : 7.3) + 72 < w) el(n, 'text', { x: x + w - 10, y: y + 21, 'font-size': 12, 'text-anchor': 'end', class: 'mono', opacity: .6 }, k(a.lines));
-      } else hidden.push(a.id);
-      el(n, 'rect', { class: 'edge', x, y, width: w, height: h, rx: 7 });
+    for (const R of squarify(cells, G.x + 8, G.y + 40, G.w - 16, G.h - 48)) {
+      const a = R.a, n = el(map, 'g', { class: 'area' + (a.built ? ' built' : '') }), x = R.x + 2, y = R.y + 2, w = R.w - 4, h = R.h - 4;
+      areas.set(a.id, { ...a, group: g.title, hue, box: { x, y, w, h } }); els.set(a.id, n);
+      el(n, 'rect', { x, y, width: w, height: h, rx: 8, fill: tint(hue, .3) });
+      chips(n, a, x, y, w, h, heading(n, a, x, y, w, h));
+      el(n, 'rect', { class: 'edge', x, y, width: w, height: h, rx: 8 });
       n.addEventListener('mouseenter', () => focus(a.id)); n.addEventListener('mouseleave', () => clear()); n.addEventListener('click', () => open(a.id));
     }
   }
@@ -112,31 +140,62 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
   function idle() {
     $('#capmeta').innerHTML = `<b>map</b> · ${esc(D.by)} · area = lines of code${D.off ? ' · ' + esc(D.off.replace(/^Off the map: /, 'off the map: ')) : ''}`;
     $('#captext').innerHTML = esc(D.intro);
-    $('#keys').textContent = 'point at an area · click to open its walkthrough';
+    $('#keys').textContent = 'point at an area · click to see its topics';
   }
   function focus(id) {
+    if (opened) return;
     clear(true);
     const a = areas.get(id), out = a.uses.filter(i => areas.has(i)), inn = usedBy(id);
-    plot.classList.add('focus'); els.get(id).classList.add('me');
+    map.classList.add('focus'); els.get(id).classList.add('me');
     for (const i of [...out, ...inn]) els.get(i).classList.add('rel');
     $('#capmeta').innerHTML = `<b>${esc(a.group)}</b> · ${a.files} files · ${k(a.lines)} lines · ${a.paths.map(esc).join(' ')}`;
     $('#captext').innerHTML = `<b>${esc(a.title)}</b> — ${esc(a.line)}<br><small>${out.length ? 'Relies on ' + esc(names(out)) + '. ' : ''}${inn.length ? 'Relied on by ' + esc(names(inn)) + '.' : ''}</small>`;
-    $('#keys').innerHTML = a.built ? `walkthrough: ${esc(a.walkthrough)} ↗` : `not built yet · click to copy <code>/walkthrough ${esc(id)}</code>`;
+    $('#keys').textContent = `${a.topics.length} topics · click to open`;
   }
   function clear(quiet) {
-    plot.classList.remove('focus');
+    if (opened) return;
+    map.classList.remove('focus');
     for (const e of els.values()) e.classList.remove('me', 'rel');
     if (quiet !== true) idle();
   }
-  function open(id) {
-    const a = areas.get(id);
-    if (a.built) { location.href = id + '/index.html'; return; }
-    const cmd = '/walkthrough ' + id;
+  // what one row leads to: the walkthrough when it is built, else the command that builds it
+  function go(folder, cmd) {
+    if (folder) { location.href = folder + '/index.html'; return; }
     try { navigator.clipboard.writeText(cmd).then(() => { $('#keys').innerHTML = `copied <code>${esc(cmd)}</code> · run it in the project`; }, () => {}); } catch {}
   }
+  let opened = null;
+  function open(id) {
+    clear(true); zoom.replaceChildren();
+    const a = areas.get(id), box = a.box, rows = [{ t: 'The whole area', sub: a.walkthrough, folder: a.built && a.id, cmd: `/walkthrough ${a.id}`, whole: 1 },
+      ...a.topics.map(t => ({ t, folder: a.builtTopics[t], cmd: `/walkthrough ${a.id} "${t}"` }))];
+    const W = Math.max(box.w, 460), H = 62 + rows.length * 38 + 12, tx = Math.min(box.x, PLOT.x + PLOT.w - W), ty = Math.max(PLOT.y, Math.min(box.y, PLOT.y + PLOT.h - H));
+    opened = id;
+    el(zoom, 'rect', { class: 'veil', x: 0, y: 0, width: 1600, height: 722, fill: '#fbfbfd' }).addEventListener('click', close);
+    const sheet = el(zoom, 'rect', { class: 'sheet', x: box.x, y: box.y, width: box.w, height: box.h, rx: 10, fill: tint(a.hue, .3), stroke: a.hue, 'stroke-width': 2 });
+    sheet.getBoundingClientRect(); Object.assign(sheet.style, { x: tx + 'px', y: ty + 'px', width: W + 'px', height: H + 'px' });
+    const g = el(zoom, 'g', { class: 'inside' });
+    el(g, 'text', { x: tx + 20, y: ty + 36, 'font-size': 21, 'font-weight': 680 }, a.title);
+    el(g, 'text', { x: tx + W - 20, y: ty + 36, 'font-size': 12.5, 'text-anchor': 'end', class: 'mono', fill: INK2, opacity: .75 }, `${a.files} files · ${k(a.lines)} lines`);
+    rows.forEach((r, i) => { const c = el(g, 'g', { class: 'row' }), y = ty + 54 + i * 38;
+      el(c, 'rect', { x: tx + 10, y, width: W - 20, height: 34, rx: 17, fill: '#fff', 'fill-opacity': r.whole ? .35 : .82 });
+      el(c, 'text', { x: tx + 26, y: y + 22.5, 'font-size': 15.5, 'font-weight': r.whole ? 640 : 540 }, r.t);
+      el(c, 'text', { x: tx + W - 26, y: y + 22, 'font-size': 12, 'text-anchor': 'end', class: 'mono', fill: INK2, opacity: .75 }, r.folder ? 'open ↗' : 'copy command');
+      c.addEventListener('mouseenter', () => { $('#captext').innerHTML = `<b>${esc(a.title)}${r.whole ? '' : ' › ' + esc(r.t)}</b>${r.whole ? ' — ' + esc(a.walkthrough) : ''}<br><small>${r.folder ? 'Its walkthrough is built: click to open it.' : 'Not built yet. Click to copy <span style="font-family:var(--mono)">' + esc(r.cmd) + '</span>, then run it in the project.'}</small>`; });
+      c.addEventListener('click', () => go(r.folder, r.cmd)); });
+    $('#capmeta').innerHTML = `<b>${esc(a.group)}</b> · ${esc(a.title)} · ${a.topics.length} topics · Esc to go back`;
+    $('#captext').innerHTML = `<b>${esc(a.title)}</b> — ${esc(a.line)}`; $('#keys').textContent = 'choose the whole area or one topic';
+    requestAnimationFrame(() => zoom.classList.add('on')); setTimeout(() => zoom.classList.add('open'), 320);
+  }
+  function close() {
+    if (!opened) return;
+    const box = areas.get(opened).box, sheet = zoom.querySelector('.sheet'); opened = null; zoom.classList.remove('open', 'on');
+    Object.assign(sheet.style, { x: box.x + 'px', y: box.y + 'px', width: box.w + 'px', height: box.h + 'px' });
+    setTimeout(() => { if (!opened) { zoom.replaceChildren(); idle(); } }, 420);
+  }
+  addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   idle();
-  // for the checks: areas too small to carry their name, and a way to point at one area
-  window.MAP = { focus, clear, ids: [...areas.keys()], overflow: () => [...hidden, ...($('#captext').scrollHeight > 62 ? ['the intro (too long)'] : [])] };
+  // for the checks: areas too small to carry their name, and a way to point at or open one area
+  window.MAP = { focus, clear, open, close, ids: [...areas.keys()], overflow: () => [...hidden, ...($('#captext').scrollHeight > 62 ? ['the intro (too long)'] : [])] };
 })();
 </script>
 </body>

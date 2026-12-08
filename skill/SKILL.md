@@ -29,9 +29,10 @@ the story, the content files and looking at the result until it is right.
 
 ```
 OUT/
-  map.json             the map: groups, areas, what each relies on (you write it, procedure 1)
+  map.json             the map: groups, areas, their topics, what each relies on (you write it, procedure 1)
   index.html           the map page, one picture (written by map.mjs from map.json)
-  <area-id>/           one self-contained folder per area (written by walkthrough <area>)
+  <area-id>/           one self-contained folder per area (written by walkthrough <area>);
+                       <area-id>--<topic>/ when the walkthrough covers one topic of the area
     content/00.js …    what you author
     storyboard.md      your plan for this area
     index.html engine.js style.css helpers.js     written by the build
@@ -69,9 +70,9 @@ These are the product. A walkthrough that breaks one of them has failed, whateve
 ## Procedure 1: map
 
 Goal: one picture of the whole project that a newcomer reads in a minute. It names the main areas
-the way the project's own people do, grouped on one screen. The page is a treemap: one block per group, one cell per area, each cell's surface
-its lines of code. The script measures the sizes and draws what is inside each area; you only name
-and place the areas. Nothing is animated and nothing is explained step by step: a map is cartography, not a
+the way the project's own people do, grouped on one screen. The page is a treemap: one block per
+group, one cell per area, each cell's surface its lines of code, and inside each cell the area's
+topics by name. The script measures the sizes; you name and place the areas and name their topics. Nothing is animated and nothing is explained step by step: a map is cartography, not a
 walkthrough. Each area is the unit of documentation: it gets one walkthrough, built on request.
 
 The rules above about steps and captions are for walkthroughs. Of them, the map keeps 1, 7, 8 and 9.
@@ -113,6 +114,13 @@ The rules above about steps and captions are for walkthroughs. Of them, the map 
      the common ones.
    - At most one group may be a technical catch-all for what every other part stands on (storage,
      configuration, deployment, observability). Give it the project's own word if it has one.
+   - A **topic** is one thing inside an area that a newcomer would ask to be walked through on its
+     own. Give each area 3 to 6 of them (2 when the area is very small), 4 words at most each.
+     When the area has a doc, its headings in step 1's output are the candidates: keep the ones
+     that name a part or a behaviour of the area, cut each down to its subject, and drop the
+     headings every document has. When it has no doc, take them from the names of its sub-folders
+     and files, said in plain words: what that code is for, never the file's own name. Topics say
+     what is inside an area; they are not a second level of folders, and they carry no size.
    - Do not copy names from this file or from another project: every name comes from what step 1
      printed. For each area, `from` records which doc file or folder gave it its name.
    - Supporting code that is nobody's subsystem (scripts, tooling, generated files) goes in `ignore`.
@@ -132,6 +140,7 @@ The rules above about steps and captions are for walkthroughs. Of them, the map 
            { "id": "<short-lowercase-id>", "title": "<area, 4 words at most>",
              "line": "<what it is for, 14 words at most>",
              "from": "<the doc file or folder the name comes from>",
+             "topics": ["<topic, 4 words at most>", "<topic>", "<topic>"],
              "walkthrough": "<the question its walkthrough will answer>",
              "paths": ["<folder/>", "<file>", "<pattern with * or **>"],
              "entry": ["<one to five files where the walkthrough's research will start>"],
@@ -149,23 +158,29 @@ The rules above about steps and captions are for walkthroughs. Of them, the map 
    ```
    (add `--src <repo>` when the project is not the current directory). The script fails, and writes
    nothing, when a limit is broken, a group name is an architecture role, a path matches no file,
-   an entry or `from` file does not exist, or the areas cover less than 70% of the code that is
-   neither tests nor in `ignore`. It prints the size of every area
+   an entry or `from` file does not exist, a topic is a file name or a heading every document has,
+   or the areas cover less than 70% of the code that is neither tests nor in `ignore`. It prints the size of every area
    and the largest folders assigned to nothing: give each of those to an area, or to `ignore`. An
    area far larger than the others is usually two areas; one of a few hundred lines is usually a
-   part of another. Open `map.png` and `map-focus.png`. Every area must have room for its name (the
-   script reports those that do not: shorten the title, or merge a very small area into a neighbour). Check that a person who knows the project would
+   part of another. Open `map.png` and `map-open.png` (one area opened, listing its topics). Every area must have room
+   for its name (the script reports those that do not: shorten the title, or merge a very small
+   area into a neighbour). Read the topics of each area as a list: someone who knows the project
+   should recognise the area from them. Check that a person who knows the project would
    recognise it, and that nothing they would name first is missing.
 
-5. **Report** to the user: where the page is (`OUT/index.html`, it opens from disk); the groups and
-   areas; what the cut is based on (docs, folders, or names inside framework folders) and how
+5. **Report** to the user: where the page is (`OUT/index.html`, it opens from disk); the groups,
+   areas and topics; how many areas took their topics from a doc's headings and how many from file
+   names; what the cut is based on (docs, folders, or names inside framework folders) and how
    solid that evidence is; what is off the map and why; where docs and tree disagree. Then ask which area to build first. Do not build one unasked.
 
 ## Procedure 2: walkthrough <area>
 
 The area is an id from `OUT/map.json` (its `walkthrough` line is the question to answer, its `entry`
 files are where to start), or a sentence from the user when there is no map (then pick a short id
-yourself). The folder is `OUT/<area-id>/`. If it already exists you are regenerating
+yourself). The folder is `OUT/<area-id>/`. When the request adds one of the area's topics
+(`walkthrough <area> "<topic>"`), the walkthrough covers that topic alone, starting from the same
+entry files, and its folder is `OUT/<area-id>--<topic in lowercase, words joined by hyphens>/`:
+use that folder wherever the steps below say `OUT/<area-id>`. If it already exists you are regenerating
 it in place: keep what is still true, do not create a second folder.
 
 1. **Pin the commit.** `git -C PROJECT rev-parse --short HEAD`. Every reference is checked against that
@@ -245,7 +260,7 @@ it in place: keep what is still true, do not create a second folder.
    does not hold, rebuild, shoot the steps you changed, and keep the count for your report.
 
 8. **Refresh the map.** If `OUT/map.json` exists, run `node SKILL/scripts/map.mjs OUT` so the
-   area's tile opens this walkthrough.
+   area, or its topic, opens this walkthrough.
 
 9. **Report** to the user: where the page is (`OUT/<area-id>/index.html`, it opens from disk);
    chapters and steps; the spot-check result (held / corrected, and what was wrong); anything the
