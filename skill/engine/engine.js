@@ -231,7 +231,9 @@
     [...rail.querySelectorAll('button')].forEach((b, i) => b.className = i === ci ? 'now' : i < ci ? 'done' : '');
     $('#ticks').innerHTML = ch.steps.map((_, i) => `<i data-s="${i}" class="${i === si ? 'now' : i < si ? 'done' : ''}"></i>`).join('');
     const before = CH.slice(0, ci).reduce((n, c) => n + c.steps.length, 0), total = CH.reduce((n, c) => n + c.steps.length, 0);
-    capMeta.innerHTML = `<span><b>${ci + 1}</b> · ${esc(ch.title)}</span><span>step ${si + 1}/${ch.steps.length}</span><span class="sp"></span>${marked ? '<span class="legend"><i class="c-new">+</i>added <i class="c-mod">~</i>changed <i class="c-del">−</i>removed</span>' : ''}<span>${before + si + 1} of ${total}</span>`;
+    /* a chapter that uses states as categories names them: legend: { ok: 'covered', wait: 'open', err: 'conflict' } */
+    const SIGNS = { ok: '✓', wait: '?', err: '!' }, key = ch.legend ? `<span class="legend">${Object.entries(ch.legend).map(([k, t]) => `<i class="s-${esc(k)}">${SIGNS[k] || ''}</i>${esc(t)}`).join(' ')}</span>` : '';
+    capMeta.innerHTML = `<span><b>${ci + 1}</b> · ${esc(ch.title)}</span><span>step ${si + 1}/${ch.steps.length}</span><span class="sp"></span>${key}${marked ? '<span class="legend"><i class="c-new">+</i>added <i class="c-mod">~</i>changed <i class="c-del">−</i>removed</span>' : ''}<span>${before + si + 1} of ${total}</span>`;
     capText.dataset.step = `${ci + 1}.${si + 1}`; capText.dataset.refs = (st.r || []).join(' ');
     if (capText.dataset.k !== ci + '.' + si) {
       capText.dataset.k = ci + '.' + si;

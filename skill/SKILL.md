@@ -72,6 +72,21 @@ These are the product. A walkthrough that breaks one of them has failed, whateve
    Reconstructing intentions from the shape of the code produces confident nonsense.
 9. **Nothing private on the page**: no secrets, no e-mail addresses, no prompt or persona text quoted
    from the project.
+10. **The figure shows what the caption says.** Read each caption clause by clause: every clause
+    must point at something the reader can see in this step (an element that appears, changes
+    state, moves, or is marked). A clause with nothing to point at is cut, moved to the step that
+    shows it, or given an element. A caption that says more than its figure is a paragraph with a
+    decoration above it.
+11. **Plain words on the boxes.** Name an element the way the team says it aloud ("Sign-in check",
+    "Completion gate"). A class name is a name and may be the label. A method, an action, a
+    parameter or a condition is not: it goes in the sublabel when the reader would search for it,
+    and nowhere otherwise. No framework jargon in a caption (write "the list of fields the form may
+    send", not "the permit list"; "created without raising on failure", not "non-bang create"). At
+    most two identifiers in a caption.
+12. **Define on first use, in the step that shows it.** A term that comes from the spec, the pull
+    request or the customer ("phase 2", "the gate", a client's name, an example value on a token) is
+    introduced by the caption of the step where it first appears, in a few words. Never refer to
+    something a later chapter explains.
 
 ## Procedure 1: map
 
@@ -291,7 +306,11 @@ It is a walkthrough, built with the same engine, with these differences in the r
   tag starts without one" is the impact. Write the second.
 - **Say what does not change** wherever the reader would otherwise worry: the query that still
   works, the caller that needs no edit, the data that is not migrated.
-- Rules 1 and 3 to 9 hold as written.
+- **Colour keeps one meaning.** Green, amber and red marks say what the change does to an element.
+  Red otherwise means refused, failed or in conflict: never use a red token or a red state for an
+  example or for emphasis. A refusal the change adds is an `exit` marked `new`.
+- Rules 1 and 3 to 12 hold as written. Rule 12 matters more here than anywhere: the reader knows
+  the system, not the vocabulary of the change.
 
 1. **The map first.** `OUT/map.json` and `OUT/map.data.json` must exist. If there is no map, run
    procedure 1. If only `map.data.json` is missing, run `node SKILL/scripts/map.mjs OUT`.
@@ -326,24 +345,33 @@ It is a walkthrough, built with the same engine, with these differences in the r
 
 5. **Read `SKILL/reference/authoring.md` in full** (its section on change marks is written for this
    procedure), then write `storyboard.md`:
-   - **Chapter 1, blast radius**: the map from `H.radius`. First step: the whole map, `known`. Then
-     one step per area reached, most important first; minor areas may share a step. Each marks the
-     area and puts one line on it. Last step, `all: true`: how many areas of how many, the nature of
-     the change in one sentence, and what is not touched that one would expect to be.
+   - **Chapter 1, blast radius**: the map from `H.radius`, in four or five steps, not one per
+     area. First step: the whole map, `known`; its caption says in one sentence what the change
+     is for, in the words of someone who will use it. Then the areas where behaviour changes, most
+     important first, two or three areas per step, each marked and given one line of at most five
+     words. Then the areas touched mechanically, all in one step. Last step, `all: true`: how many
+     areas of how many, **who will notice the change and when** (the user-visible consequence in
+     one sentence), and what is not touched that one would expect to be.
    - **One chapter per major area**, representation "change on a known picture".
    - **Last chapter, the decision**: "Before merging" for a pull request, "Before building" for a
-     spec. A list, one row per thing to check or decide, each with a state: `ok` when the change
-     itself covers it (cite the test or the spec line), `wait` when it is open (not tested, not
-     specified, depends on data you cannot see), `err` when it conflicts with something that
-     exists. Typical rows for a pull request: data migration and whether it can be rolled back;
-     behaviour users will see change; users of the changed code outside the diff; deployment order,
-     flags and settings; which new paths have a test and which do not; new queries on hot paths.
-     For a spec: points left undecided; contradictions with current behaviour; parts larger than
-     they read; data to migrate. Reveal the rows one or two per step, the open ones last. Do not
-     give a verdict: give what is needed to reach one.
+     spec. A checklist of `row` elements, one per thing to check or decide, each with a state:
+     `err` when it conflicts with something that exists, `wait` when it is open (not tested, not
+     specified, depends on data you cannot see), `ok` when the change itself covers it (cite the
+     test or the spec line). Give the chapter a `legend` naming the three states. **Most serious
+     first**: the conflicts, then the open points by how much they can hurt, then what is covered,
+     which may arrive several rows per step. Ten rows at most: merge the ones a single decision
+     settles. A row's label is the point in six words at most, its sublabel the reason in ten. The
+     last step, `all: true`, counts them ("2 conflicts, 4 open, 4 covered": the numbers must match
+     the rows) and names the one thing to look at first. Do not give a verdict: give what is
+     needed to reach one. Typical rows for a pull request: data migration and whether it can be
+     rolled back; behaviour users will see change; users of the changed code outside the diff;
+     deployment order, flags and settings; which new paths have a test and which do not; new
+     queries on hot paths. For a spec: contradictions with current behaviour; points left
+     undecided; parts larger than they read; data to migrate.
    - A consequence outside the diff (code the change does not touch but now collides with) is the
-     most valuable thing on the page. Give it an element of its own with a state (`wait` or `err`)
-     in the chapter where it bites, never a grey note: a note is for an aside.
+     most valuable thing on the page. Show it in the chapter where it bites, as an element of its
+     own with a state (`wait` or `err`) and an arrow to what it damages, never a grey note and
+     never for the first time in the last chapter: the checklist only repeats it.
    - 20 to 40 steps in all. The reader knows the system: do not re-explain it.
 
 6. **Author the content.** `content/00.js`:

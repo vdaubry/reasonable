@@ -76,6 +76,7 @@ breaks the line.
 | `state` | pill | a state, or an outcome that is not a failure |
 | `slot` | small box | a cell in a queue or a list, a numbered phase |
 | `layer` | thin row, label left, sublabel right | one row of a stack |
+| `row` | wide row: a round sign, the label, then the sublabel right after it | one line of a checklist. With `st: 'ok'`, `'wait'` or `'err'` the sign is ✓, ? or ! |
 | `life` | header with a dashed line below (`len` px) | a participant in a sequence diagram |
 | `act` | thin blue rectangle | an activation on a lifeline |
 | `bar` | bar with a coloured fill | a gauge, a budget, a duration drawn to scale |
@@ -197,19 +198,26 @@ returns `{ nodes, all }`. These nodes are not counted by the limits: the reader 
       { set: { 'a-accounts': { chg: 'mod', s: 'default currency per client' } },
         cap: '<b>Accounts</b> gains one setting, read by Billing.', r: ['app/models/client.rb:8-15'] },
       { all: true, set: { 'a-billing': { href: '#2.1' } },
-        cap: 'Two areas of twelve. Reporting and exports are <b>not</b> touched: they still read amounts as euros.', r: ['base:app/reports/revenue.rb:20-31'] },
+        cap: 'Two areas of twelve. Accountants see a currency on every invoice from the next one issued. Reporting and exports are <b>not</b> touched: they still read amounts as euros.', r: ['base:app/reports/revenue.rb:20-31'] },
     ],
   });
 })();
 ```
 
-The line on an area (`s`) is what the area gains, loses or does differently, in six words at most.
+The line on an area (`s`) is what the area gains, loses or does differently, in five words at most.
+Mark two or three areas per step, not one: the reader knows the map.
 On the last step, give each area that has a chapter an `href` to it.
 
 **References** in an impact walkthrough point to three places: `'path/file.rb:12-40'` is the code
 at the pinned commit (the head of a pull request; today's code for a spec); `'base:path/file.rb:12-40'`
 is the code before the change (`H.meta({ base })`), for "it used to"; `'spec:12-40'` is the spec file
 kept in the walkthrough folder as `spec.md`.
+
+**Checklist** — the last chapter of an impact walkthrough. `row` elements stacked from the top,
+full width (`row(36, y, 1528, 44, 'The nightly import deletes the answers', 'it keeps only the tags of the file, every night', { st: 'err' })`,
+52 px apart). The chapter carries `legend: { err: 'conflict', wait: 'open', ok: 'covered' }` (the
+words are yours: "settled", "to decide"), shown beside the step counter. Rows already shown are not
+dimmed when the next arrives: add `keep: true` to each. Order and wording: procedure 3 of SKILL.md.
 
 **Change on a known picture** — the representation of every chapter after the first. Open with one
 `known` step: the part of the area the change touches, drawn as the reader knows it (when the area

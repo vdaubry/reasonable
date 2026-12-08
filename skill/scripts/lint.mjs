@@ -2,7 +2,8 @@
 // usage: node lint.mjs <walkthrough-dir>
 import { loadDoc, fold, words, strip } from './load.mjs';
 
-export const LIMITS = { firstScreen: 5, newPerStep: 7, known: 14, captionWords: 45, stepsPerChapter: 12 };
+export const LIMITS = { firstScreen: 5, newPerStep: 7, known: 14, captionWords: 45, captionIdentifiers: 2, stepsPerChapter: 12 };
+const CODE_LIKE = /^\S*(\w_\w|#\w|\(\)|\w!$)\S*$/;   // one token that is a method, an action or a call: snake_case, controller#action, call(), bang!. A class name is a name.
 const CHG = ['new', 'mod', 'del'];   // change marks of an impact walkthrough
 const MAPKIND = k => k === 'area' || k === 'grp';   // the project's map, drawn by H.radius: the reader knows it, it is not counted
 const STATES = { node: ['run', 'hot', 'wait', 'ok', 'err', 'off', 'ink', 'closed'], tok: ['cron', 'wait', 'ok', 'err', 'dead', 'ghost'], edge: ['call', 'async', 'ret', 'err', 'wait'] };
@@ -31,6 +32,9 @@ export function lint(doc) {
     for (const id of ids) stateOk(id, nodes[id] || edges[id], `chapter ${c + 1}`);
     const chgOk = (id, v, where) => { if (v.chg && !CHG.includes(v.chg)) errors.push(`${where}: "${v.chg}" is not a change mark ("${id}"; allowed: ${CHG.join(', ')}, or '' to clear)`); };
     for (const id of ids) chgOk(id, nodes[id] || edges[id], `chapter ${c + 1}`);
+    // a box is named the way the team would say it aloud; the identifier, if the reader would search for it, goes in the sublabel
+    for (const [id, n] of Object.entries(nodes)) if (!['code', 'tok', 'store', 'area', 'grp', 'note'].includes(n.k) && CODE_LIKE.test(strip(n.l))) warnings.push(`chapter ${c + 1}: the label of "${id}" reads like code ("${strip(n.l)}"): name it in words, keep the identifier for the sublabel`);
+    if (ch.legend) for (const k of Object.keys(ch.legend)) if (!STATES.node.includes(k)) errors.push(`chapter ${c + 1}: legend names "${k}", which is not a state`);
     if (!ch.steps?.length) { errors.push(`chapter ${c + 1}: no steps`); return; }
     if (ch.steps.length > LIMITS.stepsPerChapter) warnings.push(`chapter ${c + 1}: ${ch.steps.length} steps (above ${LIMITS.stepsPerChapter}: consider splitting the chapter)`);
     let prev = null;
@@ -50,6 +54,8 @@ export function lint(doc) {
       const n = strip(st.cap).split(' ').filter(Boolean).length;
       if (!n) errors.push(`${at(s)}: no caption`);
       if (n > LIMITS.captionWords) errors.push(`${at(s)}: caption is ${n} words (max ${LIMITS.captionWords})`);
+      const idents = (st.cap.match(/<code>/g) || []).length;
+      if (idents > LIMITS.captionIdentifiers) warnings.push(`${at(s)}: ${idents} identifiers in one caption (above ${LIMITS.captionIdentifiers}): say what the code does, name at most the one the reader would search for`);
       if (!(st.r || []).length) errors.push(`${at(s)}: no code reference`);
       for (const r of st.r || []) if (!/^(base:)?[\w@.\/+-]+:\d+(-\d+)?$/.test(r)) errors.push(`${at(s)}: bad reference "${r}" (want path/file.ext:12 or :12-40; in an impact walkthrough also base:path/file.ext:12-40 and spec:12-40)`);
       const S = fold(ch, s);
