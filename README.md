@@ -83,6 +83,20 @@ row per thing to check, each marked covered, open or in conflict with existing c
 
 The skill never commits and never touches other files of the project.
 
+## Where the output lives
+
+Everything is written to one folder inside the project: `walkthroughs/` by default, or any folder
+you name in the request ("... into docs/explained"). Nothing is written outside it; screenshots and
+other working files go to the system's temporary folder.
+
+The folder is meant to be committed. A walkthrough costs minutes and tokens to build and about
+200 KB to store, and each one records the commit it was built from, so a teammate opens it instead of
+building it again. Every file in the folder is part of the result: there is no scratch to leave out.
+It is plain static files, so it can also be published as it is (GitHub Pages, any static host).
+
+To keep it on your machine only, for instance in a clone of a project you are just reading, add the
+folder to `.git/info/exclude` (or to `.gitignore`).
+
 ## The chat
 
 ```

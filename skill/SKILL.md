@@ -46,7 +46,8 @@ OUT/
   map.data.json        written by map.mjs: the measured map, read by impact walkthroughs
 ```
 
-Write only inside `OUT`. Never commit, never change any other file of the project. Requirements:
+Write only inside `OUT`. Never commit, never change any other file of the project (not its
+`.gitignore` either: whether `OUT` is committed is the user's choice, and every file in it is meant to be). Requirements:
 Node 22 or later, git, and Chrome or Chromium for the screenshots (`CHROME=/path/to/chrome` if it is
 not found). No package to install, no network.
 
