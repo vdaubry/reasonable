@@ -24,12 +24,15 @@ and a walkthrough $5 to $10 of their model usage.
    | Agent | All projects | One project |
    |---|---|---|
    | Claude Code | `~/.claude/skills/reasonable` | `<project>/.claude/skills/reasonable` |
-   | Codex CLI (not yet tested) | `~/.agents/skills/reasonable` | `<project>/.agents/skills/reasonable` |
+   | Codex CLI | `~/.agents/skills/reasonable` | `<project>/.agents/skills/reasonable` |
 
    Create the parent folder, then `ln -s REPO/skill <destination>`. If the destination already
    exists and is not a link to this skill, stop and tell the user; never overwrite it.
 5. **Verify:** `<destination>/SKILL.md` is readable and its first lines say `name: reasonable`.
-6. **Tell the user** to start a new session in the project they want explained and type
+6. **Codex only:** tell the user that Codex's sandbox stops Chrome from starting, so the skill's
+   screenshot checks need Codex started with full access (`codex --sandbox danger-full-access`).
+   That is their decision; do not change their Codex settings.
+7. **Tell the user** to start a new session in the project they want explained and type
    `/reasonable map` (Claude Code) or `$reasonable map` (Codex), then open
    `walkthroughs/index.html`. Mention the cost above.
 

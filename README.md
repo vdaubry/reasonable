@@ -16,7 +16,8 @@ any page and ask a question about it.
 
 ## Quick start
 
-**You need:** Node 22 or later, git, Chrome or Chromium, and Claude Code signed in.
+**You need:** Node 22 or later, git, Chrome or Chromium, and Claude Code signed in (for Codex, see
+[Other agents](#other-agents)).
 
 **1. Get it.**
 
@@ -92,7 +93,10 @@ of this repository.
 - **For one project only:** link the skill to `<project>/.claude/skills/reasonable` instead of your
   home folder.
 - **Codex CLI:** `mkdir -p ~/.agents/skills && ln -s ~/reasonable/skill ~/.agents/skills/reasonable`,
-  then `$reasonable map`. This follows OpenAI's skills documentation and **has not been run**.
+  then `$reasonable map`. Run with Codex 0.170 on Linux: the skill is found and the map is built in
+  under three minutes. One limit: Codex's sandbox stops Chrome from starting, so the screenshot
+  checks fail inside it. Start Codex with full access (`codex --sandbox danger-full-access`) for the
+  checks to run; a walkthrough depends on them. Walkthroughs and macOS have not been run under Codex.
 - **Any other agent:** tell it to read `skill/SKILL.md` and follow one of its three procedures.
 
 ## How it works
