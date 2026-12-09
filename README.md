@@ -1,4 +1,6 @@
-# walkthrough
+# Reasonable
+
+Make any codebase easy to reason about.
 
 An agent skill that explains a codebase the way a senior engineer onboards a newcomer: a full-screen
 figure that starts almost empty and builds up one step at a time, a one- or two-sentence caption per
@@ -13,23 +15,20 @@ This repository is the process, packaged: the engine (17 kinds of element, arrow
 marks, motion), the rules, the content format and the checks. The agent writes the story and places
 every box by hand; only the small figures inside chat answers are laid out automatically.
 
-"walkthrough" is a working name. To rename: change `name:` in `skill/SKILL.md` and the folder name
-you install under. Nothing in the scripts depends on the name.
-
 ## Install
 
 The skill is the `skill/` folder. Requirements on the machine that runs it: Node 22 or later, git,
 and Chrome or Chromium for the screenshot checks.
 
 **Claude Code** (personal skill, all projects). Exercised on 08/12/2026 with Claude Code 2.1 run
-headless (`claude -p "/walkthrough map"`), the skill linked at project level, on three codebases:
+headless (`claude -p "/reasonable map"`), the skill linked at project level, on three codebases:
 
 ```
-ln -s "$PWD/skill" ~/.claude/skills/walkthrough
+ln -s "$PWD/skill" ~/.claude/skills/reasonable
 ```
 
-Then, in a session started in the project to explain: `/walkthrough map`, or
-`/walkthrough <area>`. For one project only, link it to `<project>/.claude/skills/walkthrough`
+Then, in a session started in the project to explain: `/reasonable map`, or
+`/reasonable <area>`. For one project only, link it to `<project>/.claude/skills/reasonable`
 instead.
 
 **Codex CLI** — paths taken from OpenAI's skills documentation on 08/12/2026 (user skills in
@@ -37,10 +36,10 @@ instead.
 by running it**: the build machine's Codex (0.170.0) serves a production system and was left alone.
 
 ```
-mkdir -p ~/.agents/skills && ln -s "$PWD/skill" ~/.agents/skills/walkthrough
+mkdir -p ~/.agents/skills && ln -s "$PWD/skill" ~/.agents/skills/reasonable
 ```
 
-Then, in the project: `$walkthrough map`, or `$walkthrough <area>` (`/skills` lists what Codex
+Then, in the project: `$reasonable map`, or `$reasonable <area>` (`/skills` lists what Codex
 found). If the skill does not appear, restart Codex; if it still does not, check the
 location against the current documentation: an older, empty `~/.codex/skills` folder also exists on
 the build machine.

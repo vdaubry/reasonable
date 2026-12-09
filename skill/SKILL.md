@@ -1,5 +1,5 @@
 ---
-name: walkthrough
+name: reasonable
 description: Document a codebase for a senior engineer in two forms. "map" draws one picture of the whole project, its main areas grouped the way the project itself is cut, each area selectable. "walkthrough <area>" researches one area in the code and builds an animated, step-by-step walkthrough the reader advances with Space, the way a senior engineer onboards a newcomer. "impact <spec file or pull request>" shows, in the same form, what a change does to the system: which areas it reaches, what each gains, loses or does differently, and what to check before saying yes. Use when asked to map, document or explain a codebase or one of its subsystems this way, or to explain the impact or blast radius of a spec, a pull request or a range of commits.
 ---
 

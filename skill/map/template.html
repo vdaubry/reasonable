@@ -175,8 +175,8 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
   let opened = null;
   function open(id) {
     clear(true); zoom.replaceChildren();
-    const a = areas.get(id), box = a.box, rows = [{ t: 'The whole area', sub: a.walkthrough, folder: a.built && a.id, cmd: `/walkthrough ${a.id}`, whole: 1 },
-      ...a.topics.map(t => ({ t, folder: a.builtTopics[t], cmd: `/walkthrough ${a.id} "${t}"` }))];
+    const a = areas.get(id), box = a.box, rows = [{ t: 'The whole area', sub: a.walkthrough, folder: a.built && a.id, cmd: `/reasonable ${a.id}`, whole: 1 },
+      ...a.topics.map(t => ({ t, folder: a.builtTopics[t], cmd: `/reasonable ${a.id} "${t}"` }))];
     const W = Math.max(box.w, 460), H = 62 + rows.length * 38 + 12, tx = Math.min(box.x, PLOT.x + PLOT.w - W), ty = Math.max(PLOT.y, Math.min(box.y, PLOT.y + PLOT.h - H));
     opened = id;
     el(zoom, 'rect', { class: 'veil', x: 0, y: 0, width: 1600, height: 722, fill: '#fbfbfd' }).addEventListener('click', close);
