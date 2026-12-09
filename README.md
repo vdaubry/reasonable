@@ -2,49 +2,110 @@
 
 Make any codebase easy to reason about.
 
-An agent skill that explains a codebase the way a senior engineer onboards a newcomer: a full-screen
-figure that starts almost empty and builds up one step at a time, a one- or two-sentence caption per
-step, Space to advance, ← to rewind. Static HTML, works offline, no dependencies.
+Reasonable is a skill for coding agents (Claude Code, Codex). You run it inside a project and it
+produces three things, as plain HTML pages you open in a browser:
 
-There is no code on screen. Every step still carries its `file:lines` references, invisibly: in
-`walkthrough.json` next to the page and as `data-*` attributes on the elements. They are how a caption
-is checked, and what the chat is grounded on: served by `skill/scripts/serve.mjs`, the same pages let
-the reader click any box, arrow or caption and ask a question about it.
+- **A map**: one picture of the whole project, its main areas named the way the team would name them.
+- **A walkthrough of an area**: a figure that starts almost empty and builds up one step at a time,
+  with one or two sentences per step. Space to advance, ← to go back. No code on screen.
+- **The impact of a change**: the same kind of walkthrough for a spec, a pull request or a range of
+  commits. Which areas it touches, what behaves differently, what to check before merging.
 
-This repository is the process, packaged: the engine (17 kinds of element, arrows, states, change
-marks, motion), the rules, the content format and the checks. The agent writes the story and places
-every box by hand; only the small figures inside chat answers are laid out automatically.
+With the small chat server running (step 6 below), you can click a box, an arrow or the caption on
+any page and ask a question about it.
 
-## Install
+## Quick start
 
-The skill is the `skill/` folder. Requirements on the machine that runs it: Node 22 or later, git,
-and Chrome or Chromium for the screenshot checks.
+**You need:** Node 22 or later, git, Chrome or Chromium, and Claude Code signed in.
 
-**Claude Code** (personal skill, all projects). Exercised on 08/12/2026 with Claude Code 2.1 run
-headless (`claude -p "/reasonable map"`), the skill linked at project level, on three codebases:
+**1. Get it.**
 
 ```
-ln -s "$PWD/skill" ~/.claude/skills/reasonable
+git clone https://github.com/vdaubry/reasonable.git ~/reasonable
 ```
 
-Then, in a session started in the project to explain: `/reasonable map`, or
-`/reasonable <area>`. For one project only, link it to `<project>/.claude/skills/reasonable`
-instead.
-
-**Codex CLI** — paths taken from OpenAI's skills documentation on 08/12/2026 (user skills in
-`~/.agents/skills`, repository skills in `<repo>/.agents/skills`, symlinks followed); **not verified
-by running it**: the build machine's Codex (0.170.0) serves a production system and was left alone.
+**2. Install the skill** (a link, nothing is copied; `git pull` in `~/reasonable` updates it).
 
 ```
-mkdir -p ~/.agents/skills && ln -s "$PWD/skill" ~/.agents/skills/reasonable
+mkdir -p ~/.claude/skills
+ln -s ~/reasonable/skill ~/.claude/skills/reasonable
 ```
 
-Then, in the project: `$reasonable map`, or `$reasonable <area>` (`/skills` lists what Codex
-found). If the skill does not appear, restart Codex; if it still does not, check the
-location against the current documentation: an older, empty `~/.codex/skills` folder also exists on
-the build machine.
+**3. Draw the map.** Start Claude Code in the project you want explained and type:
 
-Any other agent: tell it to read `skill/SKILL.md` and follow one of the three procedures.
+```
+/reasonable map
+```
+
+When it finishes, open `walkthroughs/index.html` in your browser.
+
+**4. Explain one area.** Each area on the map shows its command. For an area called `memory`:
+
+```
+/reasonable memory
+```
+
+Reload the map: the area now opens its walkthrough.
+
+**5. Explain a change.** Give it a pull request number, a spec file or a range of commits:
+
+```
+/reasonable impact 1043
+/reasonable impact docs/specs/tag-categories.md
+/reasonable impact main..my-branch
+```
+
+**6. Ask questions on the pages** (optional). Run this from the project, then open the address it
+prints:
+
+```
+node ~/reasonable/skill/scripts/serve.mjs walkthroughs --src .
+```
+
+### What a run costs
+
+Measured on three codebases (one TypeScript, two Rails) with Claude Opus, at list price. A smaller model costs about a third; in the one comparison made, Sonnet was as accurate
+as Opus and Haiku was not.
+
+| Run | Time | Cost |
+|---|---|---|
+| Map | 2 to 4 minutes | about $1 to $1.50 |
+| Walkthrough of one area | 15 to 40 minutes | $5 to $10 |
+| Impact of one change | 10 to 40 minutes | $6 to $10 |
+| One question in the chat | 5 to 15 seconds | not measured |
+
+### Let your agent install it
+
+Paste this to your coding agent:
+
+```
+Install Reasonable for me by following the instructions in
+https://raw.githubusercontent.com/vdaubry/reasonable/main/AGENTS.md
+```
+
+[`AGENTS.md`](AGENTS.md) is written for agents: the same steps as above, with the checks to run
+before and after. Codex and Claude Code also read it by themselves when they are started in a clone
+of this repository.
+
+### Other agents
+
+- **For one project only:** link the skill to `<project>/.claude/skills/reasonable` instead of your
+  home folder.
+- **Codex CLI:** `mkdir -p ~/.agents/skills && ln -s ~/reasonable/skill ~/.agents/skills/reasonable`,
+  then `$reasonable map`. This follows OpenAI's skills documentation and **has not been run**.
+- **Any other agent:** tell it to read `skill/SKILL.md` and follow one of its three procedures.
+
+## How it works
+
+The agent writes the story and places every box; this repository gives it the rest: a small drawing
+engine (17 kinds of element, arrows, states, change marks, motion), the rules a page must follow, and
+checks that refuse a page breaking them. Before a page ships, the agent looks at a screenshot of
+every step, re-reads a sample of its own claims against the code, and has a reader with no context
+go through the screenshots.
+
+There is no code on screen, but every step carries the `file:lines` it rests on, in
+`walkthrough.json` and as `data-*` attributes on the elements. That is how a caption is checked, and
+what the chat reads before answering.
 
 ## The three procedures
 
@@ -138,12 +199,9 @@ has its own URL, `#chapter.step`.
 `examples/orchestrator/` is the first walkthrough, converted to this form: 11 chapters, 94 steps. Open
 `examples/orchestrator/index.html`.
 
-> **It is derived from a private codebase and must be replaced before this project is ever made
-> public.** Its captions describe that codebase and its references point into it.
-
-Rebuilding it needs that codebase at commit `bfe3227`:
-`node skill/scripts/build.mjs examples/orchestrator --src /path/to/that/repo`. The audit and the
-screenshots work without it.
+> **It is derived from a private codebase and must be replaced before this project is made
+> public.** Its captions describe that codebase and its references point into it, so it cannot be
+> rebuilt from here; the lint, the audit and the screenshots work without the code.
 
 ## Layout of this repository
 
@@ -156,5 +214,5 @@ skill/map/template.html      the map page (data is inlined by map.mjs)
 skill/scripts/               map, tree, build, lint, audit, shoot, spot, touch, serve (+ load, files, cdp, audit-page)
 skill/chat/                  the chat panel and the automatic layout of its figures
 examples/orchestrator/       the converted example
-NOTES.md                     how this was built, and what the first cold run taught
+AGENTS.md                    instructions for a coding agent: installing it, using it, changing it
 ```
