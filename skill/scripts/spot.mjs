@@ -8,7 +8,7 @@ const DIR = path.resolve(args[0] || '.'), N = +(args[1] || 25); let seed = +(arg
 const meta = loadDoc(DIR).doc.meta, commit = meta.commit;
 const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
 const claims = fs.readFileSync(path.join(DIR, 'facts.md'), 'utf8').split('\n').filter(l => l.startsWith('- **'));
-const src = (f, where) => (where === 'spec' ? fs.readFileSync(path.join(DIR, meta.spec || 'spec.md'), 'utf8') : commit === 'worktree' ? fs.readFileSync(path.join(SRC, f), 'utf8') : execFileSync('git', ['-C', SRC, 'show', `${where === 'base' ? meta.base : commit}:${f}`], { encoding: 'utf8', maxBuffer: 1 << 28 })).split('\n');
+const src = (f, where) => (where === 'spec' ? fs.readFileSync(path.join(DIR, meta.spec || 'spec.md'), 'utf8') : commit === 'worktree' ? fs.readFileSync(path.join(SRC, f), 'utf8') : execFileSync('git', ['-C', SRC, 'show', `${where === 'base' ? meta.base : commit}:${f}`], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] })).split('\n');
 for (let i = claims.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [claims[i], claims[j]] = [claims[j], claims[i]]; }
 for (const l of claims.slice(0, N)) {
   const m = /^- \*\*(.+?)\*\* (.*) — (`.*)$/.exec(l); if (!m) continue;

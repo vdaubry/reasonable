@@ -54,8 +54,9 @@ not found). No package to install, no network.
 **In a sandbox (Codex).** `shoot.mjs`, `audit.mjs` and `map.mjs --shoot` start headless Chrome, and
 Chrome cannot start inside Codex's sandbox. Run those three commands outside the sandbox: ask for
 escalated permissions for the command, and call it alone, as `node <absolute path of the script>
-<arguments>`, with no `cd`, pipe or redirection around it, so that one approval or one rule covers
-it. If Chrome still cannot start, stop and tell the user why. A page whose screenshots nobody looked
+<arguments>`, with no `cd`, pipe, redirection, variable in front (`CHROME=…`) or other command on the
+same line, so that one approval or one rule covers it. This holds for every run of them, the last
+one after your final edits included. If Chrome still cannot start, stop and tell the user why. A page whose screenshots nobody looked
 at is not finished: never deliver it as done.
 
 ## The rules

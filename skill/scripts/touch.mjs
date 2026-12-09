@@ -8,7 +8,7 @@ const OUT = path.resolve(args[0] || 'walkthroughs'), range = args[1] || '';
 const [base, head] = range.split('..');
 if (!base || !head) { console.error('usage: node touch.mjs <OUT> <base>..<head> [--src <source-repo>]'); process.exit(2); }
 const map = JSON.parse(fs.readFileSync(path.join(OUT, 'map.json'), 'utf8'));
-const git = (...a) => execFileSync('git', ['-C', SRC, ...a], { encoding: 'utf8', maxBuffer: 1 << 28 });
+const git = (...a) => execFileSync('git', ['-C', SRC, ...a], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
 const areas = map.groups.flatMap(g => g.areas.map(a => ({ ...a, group: g.title })));
 
 const status = new Map(git('diff', '--name-status', '--no-renames', base, head).trim().split('\n').filter(Boolean).map(l => { const [s, f] = l.split('\t'); return [f, s]; }));
