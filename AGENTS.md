@@ -29,11 +29,11 @@ and a walkthrough $5 to $10 of their model usage.
    Create the parent folder, then `ln -s REPO/skill <destination>`. If the destination already
    exists and is not a link to this skill, stop and tell the user; never overwrite it.
 5. **Verify:** `<destination>/SKILL.md` is readable and its first lines say `name: reasonable`.
-6. **Codex only:** the skill's page checks start headless Chrome, which cannot run inside the
-   Codex sandbox. Show the user the rule in `README.md` under "Other agents" (it lets three scripts
-   of this skill, and nothing else, run outside the sandbox), and write it to
-   `~/.codex/rules/reasonable.rules` only if they agree. Replace `~/reasonable` in it with the
-   real path of the clone if it is elsewhere. Do not change their sandbox mode or other settings.
+6. **Codex only:** tell the user that Codex will ask to run the skill's page checks outside its
+   sandbox (headless Chrome cannot start inside it) and that they should allow it. If they want no
+   prompt, or run Codex unattended, show them the rule in `README.md` under "Codex CLI" and write it
+   to `~/.codex/rules/reasonable.rules` only if they agree, with the real path of the clone. Do not
+   change their sandbox mode or other settings.
 7. **Tell the user** to start a new session in the project they want explained and type
    `/reasonable map` (Claude Code) or `$reasonable map` (Codex), then open
    `walkthroughs/index.html`. Mention the cost above.

@@ -92,13 +92,25 @@ of this repository.
 
 - **For one project only:** link the skill to `<project>/.claude/skills/reasonable` instead of your
   home folder.
-- **Codex CLI:** link the skill, then allow its three page checks to start Chrome:
+- **Codex CLI:**
 
   ```
-  mkdir -p ~/.agents/skills ~/.codex/rules
+  mkdir -p ~/.agents/skills
   ln -s ~/reasonable/skill ~/.agents/skills/reasonable
+  ```
+
+  Restart Codex, then type `$reasonable map` in your project. **Codex will ask to run the page
+  checks outside its sandbox: allow it.** The skill looks at screenshots of its own pages before it
+  delivers them, and the headless Chrome that takes them cannot start inside the Codex sandbox,
+  which blocks the local sockets Chrome needs.
+
+  To never be asked, or to run Codex unattended, add a
+  [rule](https://developers.openai.com/codex/rules) that lets those three scripts, and nothing
+  else, run outside the sandbox:
+
+  ```
+  mkdir -p ~/.codex/rules
   cat > ~/.codex/rules/reasonable.rules <<EOF
-  # Reasonable's page checks start headless Chrome, which cannot run inside the Codex sandbox.
   prefix_rule(
       pattern = ["node", [
           "$HOME/reasonable/skill/scripts/shoot.mjs",
@@ -114,14 +126,7 @@ of this repository.
   EOF
   ```
 
-  Restart Codex, then type `$reasonable map` in your project.
-
-  Why the rule: Codex runs every command in a sandbox that blocks the local sockets Chrome needs,
-  so the screenshots fail there. A [Codex rule](https://developers.openai.com/codex/rules) lets
-  those three scripts, and nothing else, run outside it; you keep the sandbox and need no full
-  access. Run with Codex 0.170 on Linux: the skill is found, a map is built in under three minutes,
-  and with the rule the screenshot script runs in the default sandbox. Not run yet: a full
-  walkthrough under Codex, and Codex on macOS.
+  Run with Codex 0.170 on Linux. Not run yet: Codex on macOS.
 - **Any other agent:** tell it to read `skill/SKILL.md` and follow one of its three procedures.
 
 ## How it works

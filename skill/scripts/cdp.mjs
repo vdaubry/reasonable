@@ -15,11 +15,14 @@ export async function withPage(target, { width = 1440, height = 900, ready: isRe
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'walk-')), port = 9400 + Math.floor(Math.random() * 500);
   const chrome = spawn(bin, ['--headless=new', '--no-first-run', '--disable-extensions', '--hide-scrollbars', '--ignore-certificate-errors', '--disable-ipc-flooding-protection',
     `--user-data-dir=${profile}`, `--window-size=${width},${height}`, `--remote-debugging-port=${port}`, 'about:blank'], { stdio: 'ignore' });
-  const logs = [];
+  const logs = []; let dead = false; chrome.on('exit', () => { dead = true; }); chrome.on('error', () => { dead = true; });
   try {
     let tab;
-    for (let i = 0; i < 80 && !tab; i++) { await sleep(150); try { tab = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page'); } catch {} }
-    if (!tab) throw new Error('Chrome did not start');
+    for (let i = 0; i < 80 && !tab && !dead; i++) { await sleep(150); try { tab = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page'); } catch {} }
+    if (!tab) throw new Error('Chrome did not start (' + bin + ').\n'
+      + 'Inside a sandbox such as Codex, Chrome cannot run: run this same command outside the sandbox (ask for escalated permissions),\n'
+      + 'alone, as `node <absolute path of the script> <arguments>`. See "Codex CLI" in the README.\n'
+      + 'Do not deliver a page whose screenshots were not looked at.');
     const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
     let id = 0; const pending = new Map();
     ws.onmessage = m => {

@@ -51,6 +51,13 @@ Write only inside `OUT`. Never commit, never change any other file of the projec
 Node 22 or later, git, and Chrome or Chromium for the screenshots (`CHROME=/path/to/chrome` if it is
 not found). No package to install, no network.
 
+**In a sandbox (Codex).** `shoot.mjs`, `audit.mjs` and `map.mjs --shoot` start headless Chrome, and
+Chrome cannot start inside Codex's sandbox. Run those three commands outside the sandbox: ask for
+escalated permissions for the command, and call it alone, as `node <absolute path of the script>
+<arguments>`, with no `cd`, pipe or redirection around it, so that one approval or one rule covers
+it. If Chrome still cannot start, stop and tell the user why. A page whose screenshots nobody looked
+at is not finished: never deliver it as done.
+
 ## The rules
 
 These are the product. A walkthrough that breaks one of them has failed, whatever the checks say.
