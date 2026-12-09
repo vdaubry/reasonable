@@ -36,7 +36,7 @@ and a walkthrough $5 to $10 of their model usage.
    change their sandbox mode or other settings.
 7. **Tell the user** to start a new session in the project they want explained and type
    `/reasonable map` (Claude Code) or `$reasonable map` (Codex), then open
-   `walkthroughs/index.html`. Mention the cost above.
+   `reasonable/index.html`. Mention the cost above.
 
 ## You were asked to use it on a project
 

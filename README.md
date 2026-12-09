@@ -38,7 +38,7 @@ ln -s ~/reasonable/skill ~/.claude/skills/reasonable
 /reasonable map
 ```
 
-When it finishes, open `walkthroughs/index.html` in your browser.
+When it finishes, open `reasonable/index.html` in your browser.
 
 **4. Explain one area.** Each area on the map shows its command. For an area called `memory`:
 
@@ -60,7 +60,7 @@ Reload the map: the area now opens its walkthrough.
 prints:
 
 ```
-node ~/reasonable/skill/scripts/serve.mjs walkthroughs --src .
+node ~/reasonable/skill/scripts/serve.mjs reasonable --src .
 ```
 
 ### What a run costs
@@ -146,7 +146,7 @@ what the chat reads before answering.
 **map** draws one picture of the whole project: its main areas, grouped the way the project itself is
 cut (by product domain, by who uses it, by stage of the main flow). It starts from the project's own
 documentation and falls back to a light survey of the tree; it does not read implementations. It
-writes, under `walkthroughs/` in the project (another folder can be named):
+writes, under `reasonable/` in the project (another folder can be named):
 
 - `map.json`: groups and areas (id, title, one line, paths, entry files, what it relies on).
   An area is the unit of documentation: one canonical walkthrough per area, regenerated in place;
@@ -158,7 +158,7 @@ writes, under `walkthroughs/` in the project (another folder can be named):
 
 **walkthrough \<area\>** researches the area in the code, writes a storyboard, authors the content,
 builds, looks at screenshots of every step and fixes them, spot-checks the claims, and leaves a
-self-contained folder `walkthroughs/<area-id>/`:
+self-contained folder `reasonable/<area-id>/`:
 
 | File | What it is |
 |---|---|
@@ -173,13 +173,13 @@ system and will not read the code: which areas it reaches (the map, with the tou
 then one chapter per area that behaves differently, drawn as today's picture with what the change
 adds (+), alters (~) and removes (−), and a last chapter "Before merging" / "Before building": one
 row per thing to check, each marked covered, open or in conflict with existing code. It writes
-`walkthroughs/changes/<name>/`, same contents as a walkthrough.
+`reasonable/changes/<name>/`, same contents as a walkthrough.
 
 The skill never commits and never touches other files of the project.
 
 ## Where the output lives
 
-Everything is written to one folder inside the project: `walkthroughs/` by default, or any folder
+Everything is written to one folder inside the project: `reasonable/` by default, or any folder
 you name in the request ("... into docs/explained"). Nothing is written outside it; screenshots and
 other working files go to the system's temporary folder.
 
@@ -194,7 +194,7 @@ folder to `.git/info/exclude` (or to `.gitignore`).
 ## The chat
 
 ```
-node skill/scripts/serve.mjs <project>/walkthroughs --src <project>     # then http://127.0.0.1:4173/
+node skill/scripts/serve.mjs <project>/reasonable --src <project>     # then http://127.0.0.1:4173/
 ```
 
 Clicking a box, an arrow or the caption opens a panel on the right. The page sends three things with

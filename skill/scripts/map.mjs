@@ -7,7 +7,7 @@ import { loadDoc } from './load.mjs';
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const args = process.argv.slice(2);
 const opt = name => { const i = args.indexOf('--' + name); return i >= 0 ? args.splice(i, 2)[1] : null; };
-const SRC = path.resolve(opt('src') || '.'), SHOOT = opt('shoot'), OUT = path.resolve(args[0] || 'walkthroughs');
+const SRC = path.resolve(opt('src') || '.'), SHOOT = opt('shoot'), OUT = path.resolve(args[0] || 'reasonable');
 const file = path.join(OUT, 'map.json');
 if (!fs.existsSync(file)) { console.error(`no map.json in ${OUT}`); process.exit(2); }
 const map = JSON.parse(fs.readFileSync(file, 'utf8'));

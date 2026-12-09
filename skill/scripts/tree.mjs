@@ -1,12 +1,12 @@
 // Prints the structure of a project, and nothing of its content: the documentation as a table of contents
 // (files and their headings), then the code as a folder tree with sizes and file names. This is the only
 // input the map needs. Tests, lockfiles, vendored and generated files are left out.
-// usage: node tree.mjs [--src <source-repo>] [--out <walkthroughs-folder>]
+// usage: node tree.mjs [--src <source-repo>] [--out <output-folder>]
 import fs from 'node:fs'; import path from 'node:path';
 import { listFiles, countLines, TEST, NOT_CODE, DOC, k } from './files.mjs';
 const args = process.argv.slice(2);
 const opt = name => { const i = args.indexOf('--' + name); return i >= 0 ? args.splice(i, 2)[1] : null; };
-const SRC = path.resolve(opt('src') || '.'), outRel = path.relative(SRC, path.resolve(opt('out') || path.join(SRC, 'walkthroughs'))) + '/';
+const SRC = path.resolve(opt('src') || '.'), outRel = path.relative(SRC, path.resolve(opt('out') || path.join(SRC, 'reasonable'))) + '/';
 
 const docs = [], root = { dirs: new Map(), files: [], n: 0, lines: 0 };
 let tests = 0;

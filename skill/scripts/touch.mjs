@@ -4,7 +4,7 @@ import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } 
 import { owner, TEST, k } from './files.mjs';
 const args = process.argv.slice(2);
 const srcAt = args.indexOf('--src'); const SRC = path.resolve(srcAt >= 0 ? args.splice(srcAt, 2)[1] : '.');
-const OUT = path.resolve(args[0] || 'walkthroughs'), range = args[1] || '';
+const OUT = path.resolve(args[0] || 'reasonable'), range = args[1] || '';
 const [base, head] = range.split('..');
 if (!base || !head) { console.error('usage: node touch.mjs <OUT> <base>..<head> [--src <source-repo>]'); process.exit(2); }
 const map = JSON.parse(fs.readFileSync(path.join(OUT, 'map.json'), 'utf8'));
@@ -17,8 +17,9 @@ const sum = list => `${String(list.length).padStart(3)} file(s)  +${k(list.reduc
 const churn = x => x.add + x.del, show = (list, n = 14) => { const top = [...list].sort((x, y) => churn(y) - churn(x));
   for (const x of top.slice(0, n)) console.log(`      ${x.s} ${x.f}  +${x.add} −${x.del}`); if (top.length > n) console.log(`      … ${top.length - n} smaller file(s)`); };
 
-const byArea = new Map(), tests = [], ignored = [], loose = [];
+const byArea = new Map(), tests = [], ignored = [], loose = [], outRel = path.relative(SRC, OUT) + '/';
 for (const x of files) {
+  if (x.f.startsWith(outRel)) continue;   // the generated pages themselves, when they are committed
   if (TEST.test(x.f)) { tests.push(x); continue; }
   const o = owner(x.f, areas, map.ignore || []);
   if (o.area) (byArea.get(o.area.id) || byArea.set(o.area.id, []).get(o.area.id)).push(x); else if (o.ignored) ignored.push(x); else loose.push(x);

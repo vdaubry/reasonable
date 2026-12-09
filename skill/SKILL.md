@@ -28,7 +28,7 @@ the story, the content files and looking at the result until it is right.
 
 - `SKILL` = the folder that contains this file.
 - `PROJECT` = the repository being explained (normally the current directory).
-- `OUT` = `PROJECT/walkthroughs` unless the user names another folder.
+- `OUT` = `PROJECT/reasonable` unless the user names another folder.
 
 ```
 OUT/
