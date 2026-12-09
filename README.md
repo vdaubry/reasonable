@@ -92,11 +92,36 @@ of this repository.
 
 - **For one project only:** link the skill to `<project>/.claude/skills/reasonable` instead of your
   home folder.
-- **Codex CLI:** `mkdir -p ~/.agents/skills && ln -s ~/reasonable/skill ~/.agents/skills/reasonable`,
-  then `$reasonable map`. Run with Codex 0.170 on Linux: the skill is found and the map is built in
-  under three minutes. One limit: Codex's sandbox stops Chrome from starting, so the screenshot
-  checks fail inside it. Start Codex with full access (`codex --sandbox danger-full-access`) for the
-  checks to run; a walkthrough depends on them. Walkthroughs and macOS have not been run under Codex.
+- **Codex CLI:** link the skill, then allow its three page checks to start Chrome:
+
+  ```
+  mkdir -p ~/.agents/skills ~/.codex/rules
+  ln -s ~/reasonable/skill ~/.agents/skills/reasonable
+  cat > ~/.codex/rules/reasonable.rules <<EOF
+  # Reasonable's page checks start headless Chrome, which cannot run inside the Codex sandbox.
+  prefix_rule(
+      pattern = ["node", [
+          "$HOME/reasonable/skill/scripts/shoot.mjs",
+          "$HOME/reasonable/skill/scripts/audit.mjs",
+          "$HOME/reasonable/skill/scripts/map.mjs",
+          "$HOME/.agents/skills/reasonable/scripts/shoot.mjs",
+          "$HOME/.agents/skills/reasonable/scripts/audit.mjs",
+          "$HOME/.agents/skills/reasonable/scripts/map.mjs",
+      ]],
+      decision = "allow",
+      justification = "Reasonable's screenshot and page checks need headless Chrome",
+  )
+  EOF
+  ```
+
+  Restart Codex, then type `$reasonable map` in your project.
+
+  Why the rule: Codex runs every command in a sandbox that blocks the local sockets Chrome needs,
+  so the screenshots fail there. A [Codex rule](https://developers.openai.com/codex/rules) lets
+  those three scripts, and nothing else, run outside it; you keep the sandbox and need no full
+  access. Run with Codex 0.170 on Linux: the skill is found, a map is built in under three minutes,
+  and with the rule the screenshot script runs in the default sandbox. Not run yet: a full
+  walkthrough under Codex, and Codex on macOS.
 - **Any other agent:** tell it to read `skill/SKILL.md` and follow one of its three procedures.
 
 ## How it works
