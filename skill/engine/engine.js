@@ -243,6 +243,7 @@
     }
   }
   function writeHash() {
+    if (location.href.startsWith('about:srcdoc')) return;  // the host owns an inline frame's URL
     const h = `#${ci + 1}.${si + 1}`;
     if (location.hash !== h) history.replaceState(null, '', h);
   }
