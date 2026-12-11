@@ -44,6 +44,7 @@ OUT/
   changes/<name>/      one folder per impact walkthrough (procedure 3), same contents, plus
                        spec.md when the change is a spec
   map.data.json        written by map.mjs: the measured map, read by impact walkthroughs
+  usage.json           in the run's folder (OUT for a map): what the last run took, written by usage.mjs
 ```
 
 Write only inside `OUT`. Never commit, never change any other file of the project (not its
@@ -58,6 +59,26 @@ escalated permissions for the command, and call it alone, as `node <absolute pat
 same line, so that one approval or one rule covers it. This holds for every run of them, the last
 one after your final edits included. If Chrome still cannot start, stop and tell the user why. A page whose screenshots nobody looked
 at is not finished: never deliver it as done.
+
+## What a run takes
+
+Every run tells the user how many tokens it took and how long. You cannot see your own usage: the
+script reads it from the session log the agent you run in keeps.
+
+- **First command of the run**, as soon as you know its folder (`OUT` for a map, `OUT/<area-id>`
+  for a walkthrough, `OUT/changes/<short-name>` for an impact: choose the short name now):
+  ```
+  node SKILL/scripts/usage.mjs start <folder>
+  ```
+- **Last command of the run**, after every other one, the cold reader's return included, just
+  before the report:
+  ```
+  node SKILL/scripts/usage.mjs end <folder>
+  ```
+  It prints one line, such as `Run: 4.2M tokens, 38 min`: every token processed between the two
+  commands (input, cache and output, sub-agents included) and the time in between. Start your report
+  with that line as printed. The breakdown stays in `<folder>/usage.json`. When it says
+  `tokens unknown`, report that: never estimate a number yourself.
 
 ## The rules
 
@@ -203,7 +224,8 @@ The rules above about steps and captions are for walkthroughs. Of them, the map 
    should recognise the area from them. Check that a person who knows the project would
    recognise it, and that nothing they would name first is missing.
 
-5. **Report** to the user: where the page is (`OUT/index.html`, it opens from disk); the groups,
+5. **Report** to the user, after `usage.mjs end` (section "What a run takes"), starting with its
+   line: where the page is (`OUT/index.html`, it opens from disk); the groups,
    areas and topics; how many areas took their topics from a doc's headings and how many from file
    names; what the cut is based on (docs, folders, or names inside framework folders) and how
    solid that evidence is; what is off the map and why; where docs and tree disagree. Then ask which area to build first. Do not build one unasked.
@@ -311,7 +333,8 @@ it in place: keep what is still true, do not create a second folder.
 9. **Refresh the map.** If `OUT/map.json` exists, run `node SKILL/scripts/map.mjs OUT` so the
    area, or its topic, opens this walkthrough.
 
-10. **Report** to the user: where the page is (`OUT/<area-id>/index.html`, it opens from disk);
+10. **Report** to the user, after `usage.mjs end`, starting with its line: where the page is
+   (`OUT/<area-id>/index.html`, it opens from disk);
    chapters and steps; the cold read (who read, items returned and fixed); the spot-check result
    (held / corrected, and what was wrong); anything the
    code did not let you determine; where docs and code disagree; the weakest two or three steps.
@@ -430,7 +453,8 @@ It is a walkthrough, built with the same engine, with these differences in the r
    whether to accept it. In the spot-check, a claim about a change holds only if
    the cited lines differ between `base` and `head` in the way the caption says: check with
    `git diff <base> <head> -- <file>`. When the page is final, run `node SKILL/scripts/map.mjs OUT`
-   once more: the map page then lists the change in its header. The report gives: where the page is; the areas reached; the
+   once more: the map page then lists the change in its header. Run `usage.mjs end`, then report,
+   starting with its line: where the page is; the areas reached; the
    three to five consequences that matter most; every row of the last chapter that is `wait` or
    `err`; what you could not determine.
 
