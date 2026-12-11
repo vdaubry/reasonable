@@ -250,3 +250,9 @@ skill/chat/                  the chat panel and the automatic layout of its figu
 examples/orchestrator/       the converted example
 AGENTS.md                    instructions for a coding agent: installing it, using it, changing it
 ```
+
+### Embed one walkthrough
+
+Run `node skill/scripts/embed.mjs <trusted-walkthrough-folder> <snapshot.html>` to export the drawing, captions and renderer as one offline HTML file. Keep those exact bytes if links must survive later edits. The exporter loads authored JavaScript, just like the build command. Only run it on content you trust.
+
+A host can load the export into an iframe with `sandbox="allow-scripts"` and supply its own sidebar. On iframe load, transfer a fresh `MessageChannel` port to that frame with `{type: "walk:connect", step: "1.1", element: ""}`. Send `walk:navigate` with the same step and optional element on the port to restore a selection. The viewer replies with `walk:selection` (step, element ID, kind, label, chapter, caption, refs and source commit) or `walk:error` for an unavailable target. Clicking only changes the selection. The host owns the snapshot identifier, storage, and any messages it sends.
