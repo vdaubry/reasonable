@@ -75,7 +75,7 @@ as Opus and Haiku was not.
 | Impact of one change | 10 to 40 minutes | $6 to $10 |
 | One question in the chat | 5 to 15 seconds | not measured |
 
-Each run ends by reporting its own total, such as `Run: 4.2M tokens, 38 min`: every token the
+Each run ends by reporting its own total, such as `Run: 4.2M tokens (3.9M cache read, 180k cache write), 38 min`: every token the
 agent processed (input, cache and output, sub-agents included), read from the session log Claude Code
 or Codex keeps, and the time it took. The breakdown is saved as `usage.json` in the run's folder.
 
