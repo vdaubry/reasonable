@@ -181,10 +181,10 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
 .e.on .ln { stroke-dashoffset: 0; }
 .e text {
   font: 500 13px var(--mono); fill: #4a4f5a; letter-spacing: -.02em;
-  filter: drop-shadow(1px 0 var(--bg)) drop-shadow(-1px 0 var(--bg))
-          drop-shadow(0 1px var(--bg)) drop-shadow(0 -1px var(--bg));
+  filter: url(#label-halo);
   opacity: 0; transition: opacity .4s ease .35s, fill .4s;
 }
+#label-halo feFlood { flood-color: var(--bg); }
 .e.on text { opacity: 1; }
 .e.new .ln, .e.hot .ln { stroke: var(--accent); stroke-width: 2.4; }
 .e.new text, .e.hot text { fill: var(--accent); }

@@ -18,6 +18,12 @@
     <svg id="edges" viewBox="0 0 1600 664">
       <defs>
         <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 0.8 L9.5 5 L0 9.2 Z" fill="context-stroke"/></marker>
+        <filter id="label-halo" x="-50%" y="-50%" width="200%" height="200%">
+          <feMorphology in="SourceAlpha" operator="dilate" radius="3" result="halo"/>
+          <feFlood result="background"/>
+          <feComposite in="background" in2="halo" operator="in"/>
+          <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
       </defs>
       <g id="elayer"></g>
     </svg>
