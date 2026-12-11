@@ -179,7 +179,12 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
 .e.on.dim { opacity: .3; }
 .e .ln { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .7s ease .1s, stroke .4s; }
 .e.on .ln { stroke-dashoffset: 0; }
-.e text { font: 500 13px var(--mono); fill: #4a4f5a; letter-spacing: -.02em; paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; opacity: 0; transition: opacity .4s ease .35s, fill .4s; }
+.e text {
+  font: 500 13px var(--mono); fill: #4a4f5a; letter-spacing: -.02em;
+  filter: drop-shadow(1px 0 var(--bg)) drop-shadow(-1px 0 var(--bg))
+          drop-shadow(0 1px var(--bg)) drop-shadow(0 -1px var(--bg));
+  opacity: 0; transition: opacity .4s ease .35s, fill .4s;
+}
 .e.on text { opacity: 1; }
 .e.new .ln, .e.hot .ln { stroke: var(--accent); stroke-width: 2.4; }
 .e.new text, .e.hot text { fill: var(--accent); }
