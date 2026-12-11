@@ -75,6 +75,10 @@ as Opus and Haiku was not.
 | Impact of one change | 10 to 40 minutes | $6 to $10 |
 | One question in the chat | 5 to 15 seconds | not measured |
 
+Each run ends by reporting its own total, such as `Run: 4.2M tokens, 38 min`: every token the
+agent processed (input, cache and output, sub-agents included), read from the session log Claude Code
+or Codex keeps, and the time it took. The breakdown is saved as `usage.json` in the run's folder.
+
 ### Let your agent install it
 
 Paste this to your coding agent:
@@ -224,6 +228,7 @@ Plain Node, no dependencies, no network. All take a walkthrough folder.
 | `spot.mjs <dir> [n] [seed] [--src <repo>]` | prints n random claims with the lines they cite, for the accuracy check. |
 | `touch.mjs <OUT> <base>..<head> [--src <repo>]` | lays a range of commits over the map: areas touched with their files, tests, a watch list (migrations, dependencies, configuration, routes). |
 | `serve.mjs <OUT> [--src <repo>] [--port] [--model] [--mount …]` | serves the pages with the chat. |
+| `usage.mjs start\|end <dir>` | at the start and end of a run: totals the tokens and time it took, from the agent's own session log, into `<dir>/usage.json`. |
 
 Keys in the page: Space or → next, ← back, ↓ ↑ chapters, `R` replay the motion, `?` help. Every step
 has its own URL, `#chapter.step`.
@@ -245,7 +250,7 @@ skill/reference/authoring.md the content format, the representations, layout gui
 skill/reference/coldread.md  the brief for the fresh reader who checks the page before it ships
 skill/engine/                engine.js, style.css, helpers.js, index.html (template)
 skill/map/template.html      the map page (data is inlined by map.mjs)
-skill/scripts/               map, tree, build, lint, audit, shoot, spot, touch, serve (+ load, files, cdp, audit-page)
+skill/scripts/               map, tree, build, lint, audit, shoot, spot, touch, serve, usage (+ load, files, cdp, audit-page)
 skill/chat/                  the chat panel and the automatic layout of its figures
 examples/orchestrator/       the converted example
 AGENTS.md                    instructions for a coding agent: installing it, using it, changing it
