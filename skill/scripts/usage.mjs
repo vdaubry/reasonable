@@ -107,7 +107,9 @@ export function measure(rec, ended, env = process.env) {
 export const fmtTokens = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n);
 export const fmtTime = ms => { const s = Math.round(ms / 1000), m = Math.round(ms / 60000);
   return s < 60 ? s + ' s' : m < 60 ? m + ' min' : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`; };
-export const line = (tokens, ms) => `Run: ${tokens ? fmtTokens(tokens.total) + ' tokens' : 'tokens unknown'}, ${fmtTime(ms)}`;
+export const line = (tokens, ms) => `Run: ${tokens
+  ? `${fmtTokens(tokens.total)} tokens (${fmtTokens(tokens.cacheRead || 0)} cache read, ${fmtTokens(tokens.cacheWrite || 0)} cache write)`
+  : 'tokens unknown'}, ${fmtTime(ms)}`;
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const [cmd, dir] = process.argv.slice(2);

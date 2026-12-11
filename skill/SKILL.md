@@ -75,7 +75,7 @@ script reads it from the session log the agent you run in keeps.
   ```
   node SKILL/scripts/usage.mjs end <folder>
   ```
-  It prints one line, such as `Run: 4.2M tokens, 38 min`: every token processed between the two
+  It prints one line, such as `Run: 4.2M tokens (3.9M cache read, 180k cache write), 38 min`: every token processed between the two
   commands (input, cache and output, sub-agents included) and the time in between. Start your report
   with that line as printed. The breakdown stays in `<folder>/usage.json`. When it says
   `tokens unknown`, report that: never estimate a number yourself.

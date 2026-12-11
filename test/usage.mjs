@@ -56,7 +56,7 @@ test('the host is known from its own variable', () => {
 test('the line shown to the user', () => {
   assert.equal(fmtTokens(4_213_000), '4.2M'); assert.equal(fmtTokens(512_400), '512k'); assert.equal(fmtTokens(900), '900');
   assert.equal(fmtTime(42_000), '42 s'); assert.equal(fmtTime(38 * 60_000), '38 min'); assert.equal(fmtTime(65 * 60_000), '1 h 05 min');
-  assert.equal(line({ total: 4_213_000 }, 38 * 60_000), 'Run: 4.2M tokens, 38 min');
+  assert.equal(line({ total: 4_213_000, cacheRead: 3_900_000, cacheWrite: 180_000 }, 38 * 60_000), 'Run: 4.2M tokens (3.9M cache read, 180k cache write), 38 min');
   assert.equal(line(null, 38 * 60_000), 'Run: tokens unknown, 38 min');
 });
 
@@ -75,12 +75,12 @@ test('end totals the session named at the start and saves the breakdown', () => 
   record(dir, { started: '2025-01-01T10:01:00.000Z', host: 'claude-code', session: 's1' });
   const r = run(['end', dir], clean({ CLAUDE_CONFIG_DIR: path.join(FIX, 'claude') }));
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /^Run: 4k tokens, \d+ h \d\d min\n$/);   // ends now, so the reply after the fixture's run counts
+  assert.match(r.stdout, /^Run: 4k tokens \(\d+k? cache read, \d+k? cache write\), \d+ h \d\d min\n$/);   // ends now, so the reply after the fixture's run counts
   const rec = saved(dir);
   assert.equal(rec.tokens.total, 3926 + 10); assert.equal(rec.subagents, 1); assert.equal(rec.host, 'claude-code');
   assert.ok(rec.ended && rec.minutes > 0);
   const again = run(['end', dir], clean({ CLAUDE_CONFIG_DIR: path.join(FIX, 'claude') }));   // end can be run twice
-  assert.match(again.stdout, /^Run: 4k tokens, /); assert.equal(saved(dir).tokens.total, 3926 + 10);
+  assert.match(again.stdout, /^Run: 4k tokens \(/); assert.equal(saved(dir).tokens.total, 3926 + 10);
 });
 
 test('end finds the log by the marker when the host gave no session variable', () => {
