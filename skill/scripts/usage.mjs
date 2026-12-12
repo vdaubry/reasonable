@@ -111,6 +111,15 @@ export const line = (tokens, ms) => `Run: ${tokens
   ? `${fmtTokens(tokens.total)} tokens (${fmtTokens(tokens.cacheRead || 0)} cache read, ${fmtTokens(tokens.cacheWrite || 0)} cache write)`
   : 'tokens unknown'}, ${fmtTime(ms)}`;
 
+// What the page shows about its run (run.js beside index.html): no session id, no marker.
+export const runInfo = rec => rec?.ended
+  ? { started: rec.started, ended: rec.ended, minutes: rec.minutes, host: rec.host, tokens: rec.tokens ?? null,
+      ...(rec.tokens ? { subagents: rec.subagents ?? 0 } : { why: rec.why }) }
+  : null;
+export const readRun = dir => { try { return runInfo(JSON.parse(fs.readFileSync(path.join(dir, 'usage.json'), 'utf8'))); } catch { return null; } };
+export const writeRun = dir => fs.writeFileSync(path.join(dir, 'run.js'),
+  `window.RUN = ${JSON.stringify(readRun(dir)).replaceAll('<', '\\u003c')};\n`);
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const [cmd, dir] = process.argv.slice(2);
   if (!['start', 'end'].includes(cmd) || !dir) { console.error('usage: node usage.mjs start|end <dir>'); process.exit(1); }
@@ -128,6 +137,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     const out = { started: rec.started, ended, minutes: +(ms / 60000).toFixed(1), host: r.host, session: rec.session, marker: rec.marker,
       tokens: r.tokens, ...(r.tokens ? { subagents: r.subagents } : { why: r.why }) };
     fs.writeFileSync(file, JSON.stringify(out, null, 2) + '\n');
+    writeRun(path.dirname(file));
     console.log(line(r.tokens, ms) + (r.tokens ? '' : ` (${r.why})`));
   }
 }

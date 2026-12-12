@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { claudeUsage, codexUsage, codexFileUsage, detect, fmtTokens, fmtTime, line } from '../skill/scripts/usage.mjs';
+import { claudeUsage, codexUsage, codexFileUsage, detect, fmtTokens, fmtTime, line, runInfo, readRun, writeRun } from '../skill/scripts/usage.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const FIX = path.join(root, 'test/fixtures/usage');
@@ -108,4 +108,19 @@ test('end without start says so', () => {
   const r = run(['end', temp()], clean({}));
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /no start recorded/);
+});
+
+test('the page gets the finished run, without the session id or marker', () => {
+  const dir = temp();
+  writeRun(dir);
+  assert.equal(fs.readFileSync(path.join(dir, 'run.js'), 'utf8'), 'window.RUN = null;\n');
+  record(dir, { started: 's', ended: 'e', minutes: 6.5, host: 'claude-code', session: 'secret', marker: 'm',
+    tokens: { input: 1, output: 2, cacheRead: 3, cacheWrite: 4, total: 10 }, subagents: 0 });
+  writeRun(dir);
+  const page = fs.readFileSync(path.join(dir, 'run.js'), 'utf8');
+  assert.deepEqual(runInfo(saved(dir)), { started: 's', ended: 'e', minutes: 6.5, host: 'claude-code',
+    tokens: { input: 1, output: 2, cacheRead: 3, cacheWrite: 4, total: 10 }, subagents: 0 });
+  assert.ok(!page.includes('secret') && !page.includes('"m"'));
+  record(dir, { started: 's', session: 'secret' });
+  assert.equal(readRun(dir), null, 'a run still in progress shows nothing');
 });

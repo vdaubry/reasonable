@@ -2,7 +2,7 @@
 // then facts.md, walkthrough.json and the page (index.html + engine files) are written into the folder.
 // usage: node build.mjs <walkthrough-dir> [--src <source-repo>]      (--src defaults to the current directory)
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
-import { loadDoc, findMap, words, strip, ENGINE } from './load.mjs'; import { lint } from './lint.mjs';
+import { loadDoc, findMap, words, strip, ENGINE } from './load.mjs'; import { lint } from './lint.mjs'; import { writeRun } from './usage.mjs';
 
 const args = process.argv.slice(2);
 const srcAt = args.indexOf('--src');
@@ -74,6 +74,7 @@ fs.writeFileSync(path.join(DIR, 'walkthrough.json'), JSON.stringify(manifest, nu
 
 // ── the page ──
 for (const f of ['engine.js', 'style.css', 'helpers.js']) fs.copyFileSync(path.join(ENGINE, f), path.join(DIR, f));
+writeRun(DIR); // the last finished run of this folder, or none: usage.mjs end rewrites it
 const esc = s => String(s || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const mapFile = findMap(DIR);
 const tags = (mapFile ? `<script>window.MAP = ${fs.readFileSync(mapFile, 'utf8').trim().replace(/</g, '\\u003c')};</script>\n` : '') + files.map(f => `<script src="content/${f}"></script>`).join('\n') + (dead.length ? `\n<script>window.DEAD_LINKS = ${JSON.stringify(dead)};</script>` : '');

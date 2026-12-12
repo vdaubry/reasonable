@@ -9,7 +9,7 @@
   const $ = s => document.querySelector(s);
   const NS = 'http://www.w3.org/2000/svg';
   const stage = $('#stage'), nodesEl = $('#nodes'), elayer = $('#elayer'), fx = $('#fx');
-  const capText = $('#captext'), capMeta = $('#capmeta'), rail = $('#rail'), help = $('#help');
+  const capText = $('#captext'), capMeta = $('#capmeta'), rail = $('#rail'), runPanel = $('#run');
   const CH = D.chapters;
   let ci = 0, si = 0, run = 0;
   const nodeEls = new Map(), edgeEls = new Map();
@@ -273,18 +273,34 @@
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     const k = e.key;
-    if (help.classList.contains('on')) { help.classList.remove('on'); if (k === '?' || k === 'Escape') return; }
+    if (runPanel.classList.contains('on')) { runPanel.classList.remove('on'); if (k === 'i' || k === 'I' || k === '?' || k === 'Escape') return; }
     if (k === ' ' || k === 'ArrowRight' || k === 'PageDown') { e.preventDefault(); next(); }
     else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); prev(); }
     else if (k === 'ArrowDown') { e.preventDefault(); go(ci + 1, 0); }
     else if (k === 'ArrowUp') { e.preventDefault(); si > 0 ? go(ci, 0) : go(ci - 1, 0); }
     else if (k === 'Home') go(0, 0);
     else if (k === 'End') go(CH.length - 1, CH[CH.length - 1].steps.length - 1);
-    else if (k === '?') help.classList.add('on');
+    else if (k === 'i' || k === 'I' || k === '?') runPanel.classList.add('on');
     else if (k === 'r' || k === 'R') playFx(CH[ci], CH[ci].steps[si]);
   });
-  $('#helpbtn').onclick = () => help.classList.toggle('on');
-  help.onclick = () => help.classList.remove('on');
+  // What the run that built this page took, from run.js (written by build.mjs and usage.mjs end).
+  const runRows = r => {
+    if (!r) return [['No run recorded', 'built without usage.mjs start and end']];
+    const n = v => Number(v || 0).toLocaleString('en-US'), t = r.tokens;
+    const time = r.minutes < 1 ? Math.round(r.minutes * 60) + ' s' : r.minutes < 60 ? Math.round(r.minutes) + ' min'
+      : `${Math.floor(r.minutes / 60)} h ${String(Math.round(r.minutes % 60)).padStart(2, '0')} min`;
+    return [
+      ...(t ? [['Total tokens', n(t.total)], ['Input', n(t.input)], ['Output', n(t.output)], ['Cache read', n(t.cacheRead)], ['Cache write', n(t.cacheWrite)]]
+        : [['Tokens', 'unknown' + (r.why ? ': ' + r.why : '')]]),
+      ['Time to generate', time],
+      ...(t ? [['Sub-agents', n(r.subagents)]] : []),
+      ['Agent', r.host || 'unknown'],
+      ['Finished', r.ended ? r.ended.slice(0, 16).replace('T', ' ') + ' UTC' : 'unknown'],
+    ];
+  };
+  $('#runtable').innerHTML = runRows(window.RUN).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="val">${esc(v)}</td></tr>`).join('');
+  $('#runbtn').onclick = () => runPanel.classList.toggle('on');
+  runPanel.onclick = () => runPanel.classList.remove('on');
   addEventListener('hashchange', () => { if (readHash()) render(); });
 
   buildRail();

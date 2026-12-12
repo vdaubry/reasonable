@@ -12,7 +12,7 @@
   <header id="top">
     <div id="title">{{TITLE}} <span>· {{SUBTITLE}}</span></div>
     <nav id="rail"></nav>
-    <button id="helpbtn" title="Keys (?)">?</button>
+    <button id="runbtn" title="How this page was made (I)">Run</button>
   </header>
   <div id="fig">
     <svg id="edges" viewBox="0 0 1600 664">
@@ -33,21 +33,17 @@
   <footer id="cap">
     <div id="capmeta"></div>
     <div id="captext"></div>
-    <div id="keys"><kbd>Space</kbd> <kbd>→</kbd> next &nbsp; <kbd>←</kbd> back &nbsp; <kbd>?</kbd> keys</div>
+    <div id="keys"><kbd>Space</kbd> <kbd>→</kbd> next &nbsp; <kbd>←</kbd> back &nbsp; <kbd>↓</kbd> <kbd>↑</kbd> chapter &nbsp; <kbd>R</kbd> replay &nbsp; <kbd>I</kbd> run</div>
   </footer>
-  <div id="help"><div>
-    <h2>Keys</h2>
-    <table>
-      <tr><td><kbd>Space</kbd> <kbd>→</kbd></td><td>next step</td></tr>
-      <tr><td><kbd>←</kbd></td><td>previous step (state rewinds)</td></tr>
-      <tr><td><kbd>↓</kbd> <kbd>↑</kbd></td><td>next / previous chapter</td></tr>
-      <tr><td><kbd>R</kbd></td><td>replay the motion of this step</td></tr>
-    </table>
-    <div style="all:unset;display:block;margin-top:8px;font-size:13px;color:#6e7480">Every step has its own URL (<code>#chapter.step</code>). Source: commit <code>{{COMMIT}}</code>.</div>
+  <div id="run"><div>
+    <h2>How this page was made</h2>
+    <table id="runtable"></table>
+    <p>Source: commit <code>{{COMMIT}}</code>. Every step has its own URL (<code>#chapter.step</code>).</p>
   </div></div>
 </div>
 <script src="helpers.js"></script>
 <!--CONTENT-->
+<script src="run.js"></script>
 <script src="engine.js"></script>
 </body>
 </html>
