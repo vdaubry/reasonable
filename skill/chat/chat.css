@@ -1,5 +1,5 @@
 /* The chat panel sits outside the scaled stage: its text keeps its size whatever the window. */
-.askhint { font-weight: 600; color: var(--accent); }
+.askhint { font: 600 13px var(--mono); color: var(--accent); white-space: nowrap; margin-right: 14px; }
 body.askable #nodes .n.on:not(.k-tok):not(.k-lane):not(.k-solid) { cursor: pointer; }
 body.askable #nodes .n.on:not(.link):not(.k-tok):not(.k-lane):not(.k-solid):not(.k-note):hover { box-shadow: 0 0 0 4px rgba(0, 113, 227, .16); }
 body.askable .e.on .hit { pointer-events: stroke; cursor: pointer; }

@@ -78,7 +78,7 @@ script reads it from the session log the agent you run in keeps.
   It prints one line, such as `Run: 4.2M tokens (3.9M cache read, 180k cache write), 38 min`: every token processed between the two
   commands (input, cache and output, sub-agents included) and the time in between. Start your report
   with that line as printed. The breakdown stays in `<folder>/usage.json`. The page shows the
-  same figures under its **Run** button: `end` writes them to `<folder>/run.js` (no session id), and
+  same figures under its **?** button: `end` writes them to `<folder>/run.js` (no session id), and
   `embed.mjs` carries them into the export. When it says
   `tokens unknown`, report that: never estimate a number yourself.
 
