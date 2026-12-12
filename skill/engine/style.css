@@ -28,8 +28,8 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
 #ticks i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); cursor: pointer; transition: background .2s, transform .2s; }
 #ticks i.done { background: #9aa0ab; }
 #ticks i.now { background: var(--accent); transform: scale(1.35); }
-#helpbtn { all: unset; cursor: pointer; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font: 600 14px var(--mono); color: var(--grey); }
-#helpbtn:hover { border-color: var(--accent); color: var(--accent); }
+#runbtn { all: unset; cursor: pointer; height: 28px; padding: 0 12px; border-radius: 14px; border: 1.5px solid var(--line); display: grid; place-items: center; font: 600 13px var(--mono); color: var(--grey); }
+#runbtn:hover { border-color: var(--accent); color: var(--accent); }
 
 /* ── figure ──────────────────────────────────────────── */
 #fig { position: absolute; left: 0; top: 58px; width: 1600px; height: 664px; }
@@ -209,11 +209,13 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
 kbd { font: 600 12px var(--mono); border: 1.2px solid var(--line); border-bottom-width: 2.5px; border-radius: 5px; padding: 1px 6px; color: var(--grey); background: #fff; }
 
 /* ── help ────────────────────────────────────────────── */
-#help { position: absolute; inset: 0; background: rgba(251, 251, 253, .9); z-index: 40; display: none; place-items: center; }
-#help.on { display: grid; }
-#help div { background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 26px 34px; font-size: 16px; line-height: 2.1; box-shadow: 0 10px 40px rgba(0, 0, 0, .08); }
-#help h2 { margin: 0 0 6px; font-size: 19px; }
-#help td { padding-right: 22px; }
+#run { position: absolute; inset: 0; background: rgba(251, 251, 253, .9); z-index: 40; display: none; place-items: center; }
+#run.on { display: grid; }
+#run > div { background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 26px 34px; font-size: 16px; line-height: 2.1; box-shadow: 0 10px 40px rgba(0, 0, 0, .08); }
+#run h2 { margin: 0 0 6px; font-size: 19px; }
+#run td { padding-right: 22px; }
+#run td.val { text-align: right; font: 500 15px var(--mono); }
+#run p { margin: 8px 0 0; font-size: 13px; line-height: 1.6; color: #6e7480; }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important; animation: none !important; } }
 
 #captext a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(0,113,227,.35); }
