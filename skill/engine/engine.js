@@ -21,11 +21,11 @@
   const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   const SIGN = { new: '+', mod: '~', del: '−' };   // change marks (impact walkthroughs): added, changed, removed
 
-  /* ── scale the 1600×900 stage to the window ── */
+  /* ── scale the 1600×870 stage to the window ── */
   let reserved = 0;   // px kept free on the right (the chat panel, when the page is served with one)
   function fit() {
-    const room = innerWidth - reserved, s = Math.min(room / 1600, innerHeight / 900);
-    stage.style.transform = `translate(${(room - 1600 * s) / 2}px,${(innerHeight - 900 * s) / 2}px) scale(${s})`;
+    const room = innerWidth - reserved, s = Math.min(room / 1600, innerHeight / 870);
+    stage.style.transform = `translate(${(room - 1600 * s) / 2}px,${(innerHeight - 870 * s) / 2}px) scale(${s})`;
   }
   addEventListener('resize', fit); fit();
 
