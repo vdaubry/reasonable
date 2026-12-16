@@ -28,7 +28,7 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
 #ticks i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); cursor: pointer; transition: background .2s, transform .2s; }
 #ticks i.done { background: #9aa0ab; }
 #ticks i.now { background: var(--accent); transform: scale(1.35); }
-#runbtn { all: unset; cursor: pointer; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font: 600 14px var(--mono); color: var(--grey); }
+#runbtn { all: unset; position: absolute; left: 12px; bottom: 14px; z-index: 41; background: var(--bg); cursor: pointer; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font: 600 14px var(--mono); color: var(--grey); }
 #runbtn:hover { border-color: var(--accent); color: var(--accent); }
 
 /* ── figure ──────────────────────────────────────────── */
