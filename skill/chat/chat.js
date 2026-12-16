@@ -14,7 +14,7 @@
   panel.innerHTML = '<header><div class="where"><span class="crumb"></span><b class="what"></b></div><button class="x" title="Close (Esc)">×</button></header><div class="thread"></div><div class="chips"></div><form><textarea rows="2" maxlength="2000"></textarea><button type="submit" title="Send (Enter)">↑</button></form>';
   document.body.append(panel);
   const thread = panel.querySelector('.thread'), chips = panel.querySelector('.chips'), input = panel.querySelector('textarea'), form = panel.querySelector('form');
-  $('#runbtn').insertAdjacentHTML('beforebegin', '<b class="askhint">click anything to ask</b>');
+  $('#top').insertAdjacentHTML('beforeend', '<b class="askhint">click anything to ask</b>');
   document.body.classList.add('askable');
 
   const here = () => { const s = WALK.state(); return { step: `${s.ci + 1}.${s.si + 1}`, ch: CH[s.ci] }; };
